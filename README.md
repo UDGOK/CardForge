@@ -1,1 +1,60 @@
+<img src="docs/icon.png" width="96" alt="CardForge icon">
+
 # CardForge
+
+Design beautiful Wallet-style cards on your Mac. CardForge is a native, free and open-source app with 69 original designs, a layer editor, a 3D studio and support for signed Wallet passes.
+
+![All 69 designs](docs/library.jpg)
+
+## What it can't do
+
+**CardForge does not change the artwork of credit, debit or transit cards in Apple Wallet.** Apple offers no public way for an app to do that. Tools that do it rely on security exploits that alter protected files on the iPhone, and Apple closes those holes. CardForge doesn't use them.
+
+What you can do is export the artwork, or put it on a Wallet pass that you issue yourself. [Compatibility](docs/COMPATIBILITY.md) has the details.
+
+## Features
+
+**Design Gallery.** 69 designs in ten collections: noir, metals, gold, carbon, stone, light, motorsport, engraved, ceramic and future. The app draws each one from a description of its material, so it stays sharp at any size. The designs are original and carry no issuer's or carmaker's marks.
+
+**Create Your Own.** Start from any design, a bare material or your own picture.
+- 20 materials, with controls for color, scale, relief, roughness and grain
+- Text and monograms in any installed font
+- 16 ornaments, such as guilloché rosettes, laurels, frames and contour lines
+- Pictures in PNG, JPEG, HEIC or SVG: drop them on the card or choose a file
+- Flat, embossed or engraved layers, in ink, foil or bare metal
+- Gradients, blend modes, opacity and lighting
+- Layers you can reorder, hide, lock and duplicate
+- 200 steps of undo per session, automatic saving and no limit on the number of cards
+
+**3D Studio.** Turn the card and watch light travel over real metal, relief and lacquer. View one card, a stack, or before and after. There is also an iPhone-style preview and a full-screen presentation. The previews are labeled as previews.
+
+**Export.** PNG, HEIC, JPEG or TIFF at 1536 × 969, 3072 × 1938 or 3840 × 2423.
+
+**Wallet passes.** Make a signed pass for something you issue, such as a club membership. This needs a Pass Type ID certificate from a paid Apple Developer account. Nothing else in CardForge does. Card numbers are refused.
+
+**Connected Device.** Shows an iPhone connected by USB, using macOS's own device registry. Model and iOS version come from Apple's `devicectl` (part of Xcode) or `ideviceinfo` if you have either. CardForge only reads from the phone.
+
+**My Cards and Favorites.** Your cards are ordinary folders in `~/Library/Application Support/CardForge/Cards`. Deleting a card moves it to the Trash.
+
+**Private.** No accounts, ads, tracking or network connections of its own.
+
+## Requirements
+
+macOS 14 or later, on Apple silicon or Intel. Liquid Glass appears on macOS 26 and later; earlier versions use standard materials.
+
+## Install and build
+
+See [INSTALL.md](INSTALL.md) and [BUILD.md](BUILD.md).
+
+## How it's organized
+
+| Folder | Contents |
+| --- | --- |
+| `CardForgeCore/` | Swift package without Apple UI frameworks: material engine, design library, storage, pass format, device parsing |
+| `App/` | SwiftUI app: screens, SceneKit stage, import, export, signing, USB detection |
+| `AppTests/` | Tests for the app |
+| `Tools/` | Scripts for the disk image, icon and screenshots |
+
+There are no third-party dependencies. The code and the designs are under the [MIT License](LICENSE).
+
+CardForge is not affiliated with Apple or any card issuer. Apple, Apple Wallet, iPhone and Mac are trademarks of Apple Inc.
