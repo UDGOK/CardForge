@@ -35,7 +35,7 @@ struct CreateView: View {
                         }.buttonStyle(.plain)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
             }
             .padding(36)

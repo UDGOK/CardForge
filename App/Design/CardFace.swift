@@ -98,7 +98,8 @@ struct CardGrid: View {
                 .help(item.detail)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // A zero minimum lets the page shrink again after the grid was wide.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
         .confirmDelete($deleting)
     }

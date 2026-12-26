@@ -165,6 +165,23 @@ func decoded(_ data: Data) throws -> (image: CGImage, type: String) {
         #expect(sum > 0)
     }
 
+    /// Metal needs a highlight that fades across the face: neither flat grey nor blown out.
+    @Test(.enabled(if: MTLCreateSystemDefaultDevice() != nil), arguments: ["platinum-titanium", "forged-carbon", "bullion"])
+    func lightingKeepsDetail(_ id: String) throws {
+        let stage = CardStage()
+        stage.show([try textures(id)], layout: .single)
+        stage.settle()
+        let b = try bitmap(stage)
+        var all: [Int] = []
+        for y in stride(from: b.h * 3 / 10, to: b.h * 7 / 10, by: 3) {
+            for x in stride(from: b.w * 3 / 10, to: b.w * 7 / 10, by: 3) { all.append(light(pixel(b.p, b.w, x, y))) }
+        }
+        all.sort()
+        let clipped = all.count { $0 >= 762 }
+        #expect(clipped * 10 < all.count, "\(clipped) of \(all.count) samples are pure white")
+        #expect(all[all.count * 95 / 100] - all[all.count * 5 / 100] > 60, "the face looks flat")
+    }
+
     @Test(.enabled(if: MTLCreateSystemDefaultDevice() != nil)) func turningTheCardChangesItsReflections() throws {
         let stage = CardStage()
         stage.show([try textures("platinum-titanium")], layout: .single)

@@ -102,6 +102,10 @@ final class DeviceService {
 enum Shell {
     struct Failure: Error { var status: Int32 }
 
+    // Separate queues, so rendering on the shared ones can't hold up a timeout.
+    private static let timer = DispatchQueue(label: "app.cardforge.shell.timer", qos: .userInitiated)
+    private static let reader = DispatchQueue(label: "app.cardforge.shell.reader", qos: .userInitiated, attributes: .concurrent)
+
     /// Runs a tool and returns its standard output, stopping it after `timeout` seconds.
     static func run(_ tool: URL, _ arguments: [String], timeout: Double) async throws -> String {
         let process = Process(), pipe = Pipe()
@@ -112,9 +116,9 @@ enum Shell {
         process.standardInput = FileHandle.nullDevice
         try process.run()
         let watchdog = DispatchWorkItem { if process.isRunning { process.terminate() } }
-        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: watchdog)
+        timer.asyncAfter(deadline: .now() + timeout, execute: watchdog)
         let data: Data = await withCheckedContinuation { c in
-            DispatchQueue.global().async { c.resume(returning: pipe.fileHandleForReading.readDataToEndOfFile()) }
+            reader.async { c.resume(returning: pipe.fileHandleForReading.readDataToEndOfFile()) }
         }
         process.waitUntilExit()
         watchdog.cancel()

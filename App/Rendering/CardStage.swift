@@ -99,7 +99,7 @@ final class CardStage {
         scene.lightingEnvironment.intensity = 0.5 + 1.5 * l.intensity
         scene.lightingEnvironment.contentsTransform = SCNMatrix4MakeRotation(CGFloat(l.yaw), 0, 1, 0)
         key.light?.intensity = 120 + 520 * l.intensity
-        lamp.light?.intensity = 300 + 1100 * l.intensity
+        lamp.light?.intensity = 20 + 70 * l.intensity
     }
 
     /// Replaces the cards on stage, front card first.
@@ -145,14 +145,14 @@ final class CardStage {
                 card.eulerAngles = SCNVector3Zero
             case .stack:
                 let mid = Double(cards.count - 1) / 2
-                card.position = SCNVector3(0, (d - mid) * 0.235 * s, -d * 0.16 * s)
+                card.position = SCNVector3(0, 0.05 + (d - mid) * 0.235 * s, -d * 0.16 * s)
                 card.eulerAngles = SCNVector3(-0.32 * s, 0, 0)
             case .compare:
                 card.position = SCNVector3((d - 0.5) * 1.72 * s, 0, 0)
                 card.eulerAngles = SCNVector3(0, (0.5 - d) * 0.24 * s, 0)
             }
         }
-        camera.position.z = layout == .compare ? 5.6 : layout == .stack ? 3.9 : 3.4
+        camera.position.z = layout == .compare ? 5.6 : layout == .stack ? 4.5 : 3.4
         SCNTransaction.commit()
     }
 

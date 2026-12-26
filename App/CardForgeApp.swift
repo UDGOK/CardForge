@@ -20,6 +20,8 @@ struct CardForgeApp: App {
             }
             .frame(minWidth: 1040, minHeight: 680)
             .preferredColorScheme(appearance.scheme)
+            // Covers menus, pop-up buttons and save panels, which follow the app rather than the view.
+            .onChange(of: appearance, initial: true) { _, a in NSApplication.shared.appearance = a.native }
         }
         .defaultSize(width: 1320, height: 840)
         .commands { AppCommands(app: app) }
@@ -37,6 +39,13 @@ enum Appearance: String, CaseIterable, Identifiable {
     case system, dark, light
     var id: String { rawValue }
     var title: String { rawValue.capitalized }
+    var native: NSAppearance? {
+        switch self {
+        case .system: nil
+        case .dark: NSAppearance(named: .darkAqua)
+        case .light: NSAppearance(named: .aqua)
+        }
+    }
     var scheme: ColorScheme? {
         switch self {
         case .system: nil
@@ -95,7 +104,7 @@ struct AppCommands: Commands {
 
 struct RootView: View {
     @Environment(AppModel.self) private var app
-    @State private var columns = NavigationSplitViewVisibility.automatic
+    @State private var columns = NavigationSplitViewVisibility.all
 
     var body: some View {
         @Bindable var app = app
@@ -104,6 +113,7 @@ struct RootView: View {
                 ForEach([Screen.myCards, .gallery, .create, .studio, .favorites]) { row($0) }
                 Section { ForEach([Screen.device, .settings]) { row($0) } }
             }
+            .tint(Color(light: 0x5F646C, dark: 0x4B4F56))
             .navigationSplitViewColumnWidth(min: 200, ideal: 216, max: 260)
         } detail: {
             ZStack {
@@ -125,7 +135,8 @@ struct RootView: View {
         .tint(.silver)
         .task { app.device.start() }
         // The canvas gets the room while a card is open.
-        .onChange(of: isEditing, initial: true) { _, on in withAnimation { columns = on ? .detailOnly : .all } }
+        .onAppear { if isEditing { columns = .detailOnly } }
+        .onChange(of: isEditing) { _, on in withAnimation { columns = on ? .detailOnly : .all } }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in app.editor?.saveNow() }
         .sheet(item: $app.exporting) { ExportView(item: $0) }
         .sheet(item: $app.makingPass) { PassView(item: $0) }

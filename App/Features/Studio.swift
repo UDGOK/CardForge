@@ -58,7 +58,12 @@ struct StudioView: View {
                     stageView([before, app.studioItem], .compare)
                         .overlay(alignment: .top) {
                             HStack(spacing: 0) {
-                                caption("Before", before.name).frame(maxWidth: .infinity)
+                                VStack(spacing: 2) {
+                                    Text("Before").font(.caption).foregroundStyle(.secondary)
+                                    Picker("Before", selection: Binding { before.id } set: { beforeID = $0 }) {
+                                        ForEach(app.everything) { Text($0.name).tag($0.id) }
+                                    }.labelsHidden().fixedSize()
+                                }.frame(maxWidth: .infinity)
                                 caption("After", app.studioItem.name).frame(maxWidth: .infinity)
                             }.padding(.top, 28)
                         }
@@ -95,17 +100,13 @@ struct StudioView: View {
     }
 
     private var controls: some View {
-        HStack(spacing: 22) {
+        HStack(spacing: 18) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(app.studioItem.name).font(.sectionTitle)
+                Text(app.studioItem.name).font(.sectionTitle).lineLimit(1)
                 Text("Preview only. Nothing on your iPhone changes.").font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
+            .fixedSize()
             Spacer()
-            if mode == .compare {
-                Picker("Before", selection: Binding { before.id } set: { beforeID = $0 }) {
-                    ForEach(app.everything) { Text($0.name).tag($0.id) }
-                }.frame(width: 210)
-            }
             if mode != .wallet {
                 Slider(value: $lighting.intensity, in: 0...1) { Image(systemName: "sun.max") }.frame(minWidth: 90, maxWidth: 140).accessibilityLabel("Brightness")
                 Slider(value: $lighting.yaw, in: -Double.pi...Double.pi) { Image(systemName: "light.panel") }.frame(minWidth: 90, maxWidth: 140).accessibilityLabel("Studio rotation")

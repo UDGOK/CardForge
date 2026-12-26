@@ -6,7 +6,11 @@ import Foundation
 if CommandLine.arguments[1] == "--largest-display" {
     let modes = CGDisplayCopyAllDisplayModes(CGMainDisplayID(), nil) as? [CGDisplayMode] ?? []
     if let m = modes.filter({ $0.width <= 1920 }).max(by: { $0.width * $0.height < $1.width * $1.height }) {
-        CGDisplaySetDisplayMode(CGMainDisplayID(), m, nil)
+        // A plain mode change would end with this process.
+        var config: CGDisplayConfigRef?
+        CGBeginDisplayConfiguration(&config)
+        CGConfigureDisplayWithDisplayMode(config, CGMainDisplayID(), m, nil)
+        CGCompleteDisplayConfiguration(config, .forSession)
         print("Display \(m.width) × \(m.height) of \(modes.count) modes")
     }
     exit(0)

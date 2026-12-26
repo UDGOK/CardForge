@@ -105,8 +105,9 @@ import Testing
     }
 
     @Test func toolsThatHangAreStopped() async {
-        let start = Date()
-        await #expect(throws: Shell.Failure.self) { try await Shell.run(URL(fileURLWithPath: "/bin/sleep"), ["30"], timeout: 0.5) }
-        #expect(Date().timeIntervalSince(start) < 10)
+        do {
+            _ = try await Shell.run(URL(fileURLWithPath: "/bin/sleep"), ["30"], timeout: 0.5)
+            Issue.record("sleep ran to its end")
+        } catch { #expect((error as? Shell.Failure)?.status == SIGTERM) }
     }
 }
