@@ -25,6 +25,8 @@ Wallet only opens passes signed with an Apple-issued Pass Type ID certificate.
 
 ## How each part has been checked
 
+> **Status: the macOS app has not been compiled yet.** Only the engine's 34 tests have run, on Linux. The Mac tests below are written and still have to run.
+
 | Area | Checked by automated tests | Still needs a person |
 | --- | --- | --- |
 | Artwork engine, library, storage, undo | Yes | |

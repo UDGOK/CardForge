@@ -6,6 +6,8 @@ Design beautiful Wallet-style cards on your Mac. CardForge is a native, free and
 
 ![All 69 designs](docs/library.jpg)
 
+> **Not ready to use yet.** The Mac app hasn't been compiled or tested on a Mac. See [Compatibility](docs/COMPATIBILITY.md).
+
 ## What it can't do
 
 **CardForge does not change the artwork of credit, debit or transit cards in Apple Wallet.** Apple offers no public way for an app to do that. Tools that do it rely on security exploits that alter protected files on the iPhone, and Apple closes those holes. CardForge doesn't use them.
