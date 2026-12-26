@@ -92,6 +92,11 @@ final class AppModel {
         if let s = defaults.string(forKey: "screen").flatMap(Screen.init) { screen = s }
         if let d = defaults.string(forKey: "design"), let item = library.first(where: { $0.id == "library:\(d)" }) {
             if screen == .create { edit(item) } else { studioItemID = item.id }
+            switch defaults.string(forKey: "sheet") {
+            case "pass": makingPass = item
+            case "export": exporting = item
+            default: break
+            }
         }
     }
 

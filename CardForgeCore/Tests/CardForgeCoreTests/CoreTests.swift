@@ -13,7 +13,8 @@ import Testing
     @Test(arguments: Catalog.designs) func rendersARealPicture(_ d: CatalogDesign) {
         let image = CardRenderer.render(d.design, width: 160)
         #expect(image.width == 160 && image.height == 101)
-        let lum = stride(from: 0, to: image.pixels.count, by: 4).map { Int(image.pixels[$0]) + Int(image.pixels[$0 + 1]) + Int(image.pixels[$0 + 2]) }
+        let px = image.pixels.map(Int.init)
+        let lum: [Int] = stride(from: 0, to: px.count, by: 4).map { (i: Int) -> Int in px[i] + px[i + 1] + px[i + 2] }
         #expect(lum.max()! > lum.min()!, "\(d.id) is a flat fill")
         // No more than a third of the card may clip to white.
         let clipped = lum.count { $0 >= 762 }

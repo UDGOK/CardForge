@@ -45,12 +45,17 @@ public struct WalletPass: Codable, Hashable, Sendable {
     public var barcodeMessage: String
     public var foreground: ColorValue
     public var background: ColorValue
+    /// Set for event tickets.
+    public var event: EventDetails?
+    public internal(set) var ticket: Ticket?
 
     public init(
         organization: String, summary: String, logoText: String = "", serial: String = UUID().uuidString, fields: [Field] = [],
         barcodeFormat: BarcodeFormat = .none, barcodeMessage: String = "",
-        foreground: ColorValue = ColorValue(0xFFFFFF), background: ColorValue = ColorValue(0x111113)
+        foreground: ColorValue = ColorValue(0xFFFFFF), background: ColorValue = ColorValue(0x111113),
+        event: EventDetails? = nil
     ) {
+        self.event = event
         self.organization = organization
         self.summary = summary
         self.logoText = logoText
@@ -65,6 +70,7 @@ public struct WalletPass: Codable, Hashable, Sendable {
     public enum Problem: Error, Equatable, Sendable, LocalizedError {
         case missingOrganization, missingDescription, missingSerial, missingBarcodeMessage
         case looksLikePaymentCard
+        case missingEventName, missingVenue, endsBeforeStart
         case badIdentifier(String)
         case missingImage(String)
 
@@ -75,6 +81,9 @@ public struct WalletPass: Codable, Hashable, Sendable {
             case .missingSerial: "The pass needs a serial number."
             case .missingBarcodeMessage: "Enter the text the barcode should contain, or turn the barcode off."
             case .looksLikePaymentCard: "One of the fields looks like a payment card number. CardForge doesn't put payment details in passes. Remove it to continue."
+            case .missingEventName: "Enter the name of the event."
+            case .missingVenue: "Enter the venue."
+            case .endsBeforeStart: "The event ends before it starts."
             case .badIdentifier(let id): "“\(id)” isn't a pass type identifier. It should begin with “pass.”"
             case .missingImage(let name): "The pass is missing \(name)."
             }
@@ -88,7 +97,13 @@ public struct WalletPass: Codable, Hashable, Sendable {
         if blank(summary) { out.append(.missingDescription) }
         if blank(serial) { out.append(.missingSerial) }
         if barcodeFormat != .none, blank(barcodeMessage) { out.append(.missingBarcodeMessage) }
+        if let e = event {
+            if blank(e.name) { out.append(.missingEventName) }
+            if blank(e.venue) { out.append(.missingVenue) }
+            if e.end <= e.start { out.append(.endsBeforeStart) }
+        }
         let texts = fields.flatMap { [$0.label, $0.value] } + [barcodeMessage, logoText, summary, organization]
+            + [event?.name, event?.venue, event?.performers, ticket?.holder, ticket?.seat].compactMap { $0 }
         if texts.contains(where: PaymentGuard.containsCardNumber) { out.append(.looksLikePaymentCard) }
         return out
     }
@@ -117,8 +132,13 @@ public struct WalletPass: Codable, Hashable, Sendable {
             "formatVersion": 1, "passTypeIdentifier": passType, "teamIdentifier": team, "serialNumber": serial,
             "organizationName": organization, "description": summary,
             "foregroundColor": rgb(foreground), "labelColor": rgb(foreground), "backgroundColor": rgb(background),
-            "posterGeneric": poster, "storeCard": store,
         ]
+        if let event {
+            addEvent(event, to: &root)
+        } else {
+            root["posterGeneric"] = poster
+            root["storeCard"] = store
+        }
         if !logoText.isEmpty { root["logoText"] = logoText }
         if barcodeFormat != .none {
             root["barcodes"] = [["format": barcodeFormat.rawValue, "message": barcodeMessage, "messageEncoding": "iso-8859-1"]]
@@ -193,7 +213,7 @@ public protocol PassSigning: Sendable {
 public enum PassPackager {
     /// Point sizes from the Human Interface Guidelines. Images ship at 2x and 3x.
     public enum ImageRole: String, CaseIterable, Sendable {
-        case icon, logo, primaryLogo, strip, artwork
+        case icon, logo, primaryLogo, strip, artwork, background, thumbnail
 
         public var points: (width: Int, height: Int) {
             switch self {
@@ -202,7 +222,14 @@ public enum PassPackager {
             case .primaryLogo: (30, 30)
             case .strip: (375, 144)
             case .artwork: (358, 448)
+            case .background: (343, 503)
+            case .thumbnail: (90, 90)
             }
+        }
+
+        /// Store cards show a strip. Classic event tickets show a blurred background and a thumbnail.
+        public static func needed(isEvent: Bool) -> [ImageRole] {
+            [.icon, .logo, .primaryLogo, .artwork] + (isEvent ? [.background, .thumbnail] : [.strip])
         }
 
         public func fileName(scale: Int) -> String { scale == 1 ? "\(rawValue).png" : "\(rawValue)@\(scale)x.png" }
@@ -213,7 +240,7 @@ public enum PassPackager {
         if let problem = pass.problems().first { throw problem }
         let id = signer.identity
         guard id.passType.hasPrefix("pass."), id.passType.count > 5 else { throw WalletPass.Problem.badIdentifier(id.passType) }
-        for role in [ImageRole.icon, .artwork, .strip] where images[role.fileName(scale: 2)] == nil {
+        for role in ImageRole.needed(isEvent: pass.event != nil) where images[role.fileName(scale: 2)] == nil {
             throw WalletPass.Problem.missingImage(role.fileName(scale: 2))
         }
         var files = images

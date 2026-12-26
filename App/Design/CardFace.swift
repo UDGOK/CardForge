@@ -114,7 +114,7 @@ struct CardActions: View {
         Button(isMine ? "Duplicate" : "Add to My Cards", systemImage: "plus.square.on.square") { app.addToMyCards(item) }
         Divider()
         Button("Export Artwork…", systemImage: "square.and.arrow.up") { app.exporting = item }
-        Button("Make Wallet Pass…", systemImage: "wallet.pass") { app.makingPass = item }
+        Button("Make Pass or Tickets…", systemImage: "wallet.pass") { app.makingPass = item }
         if isMine {
             Divider()
             Button("Move to Trash…", systemImage: "trash", role: .destructive) { delete(item) }

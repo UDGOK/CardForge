@@ -8,7 +8,11 @@ struct StubSigner: PassSigning {
 }
 
 @Suite struct WalletTests {
-    let images = ["icon@2x.png": Data([1]), "artwork@2x.png": Data([2]), "strip@2x.png": Data([3])]
+    let images = WalletTests.images(isEvent: false)
+
+    static func images(isEvent: Bool) -> [String: Data] {
+        Dictionary(uniqueKeysWithValues: PassPackager.ImageRole.needed(isEvent: isEvent).enumerated().map { ($1.fileName(scale: 2), Data([UInt8($0)])) })
+    }
 
     func pass() -> WalletPass {
         WalletPass(organization: "Example Club", summary: "Club card", serial: "1",

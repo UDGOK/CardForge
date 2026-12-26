@@ -77,7 +77,7 @@ struct AppCommands: Commands {
         CommandMenu("Card") {
             let editor = app?.screen == .create ? app?.editor : nil
             Button("Export Artwork…") { if let app, let c = current(app) { app.exporting = c } }.keyboardShortcut("e")
-            Button("Make Wallet Pass…") { if let app, let c = current(app) { app.makingPass = c } }.keyboardShortcut("p", modifiers: [.command, .shift])
+            Button("Make Pass or Tickets…") { if let app, let c = current(app) { app.makingPass = c } }.keyboardShortcut("p", modifiers: [.command, .shift])
             Divider()
             Button("Duplicate Layer") { editor?.duplicateSelected() }.keyboardShortcut("d").disabled(editor?.selected == nil)
             Button("Delete Layer") { editor?.removeSelected() }.keyboardShortcut(.delete).disabled(editor?.selected == nil)

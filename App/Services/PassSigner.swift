@@ -1,4 +1,5 @@
 import CardForgeCore
+import CoreGraphics
 import Foundation
 import Security
 
@@ -89,14 +90,15 @@ struct KeychainPassSigner: PassSigning, @unchecked Sendable {
 }
 
 enum PassArtwork {
-    /// Every image the pass needs, cut from the card's artwork.
-    static func images(for artwork: CGImage) throws -> [String: Data] {
+    /// Every image the pass needs, cut from the card's artwork or from an upright poster.
+    static func images(for artwork: CGImage, isPoster: Bool = false, isEvent: Bool = false) throws -> [String: Data] {
         var out: [String: Data] = [:]
-        for role in PassPackager.ImageRole.allCases {
+        let tall = isPoster ? artwork : try upright(artwork)
+        for role in PassPackager.ImageRole.needed(isEvent: isEvent) {
             for scale in 2...3 {
                 let size = CGSize(width: role.points.width * scale, height: role.points.height * scale)
                 // Upright passes turn the card on its side, which keeps far more of the design.
-                let source = role == .artwork ? try upright(artwork) : artwork
+                let source = role == .artwork || role == .background ? tall : artwork
                 out[role.fileName(scale: scale)] = try Exporter.encode(Exporter.cropped(source, to: size), as: .png)
             }
         }

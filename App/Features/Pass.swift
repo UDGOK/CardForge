@@ -1,0 +1,333 @@
+import AppKit
+import CardForgeCore
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Builds and signs passes the user issues: a membership card, or tickets for a show.
+struct PassView: View {
+    enum Kind: String, CaseIterable, Identifiable {
+        case card, event
+        var id: String { rawValue }
+        var title: String { self == .card ? "Membership" : "Event Tickets" }
+    }
+
+    struct Poster { var name: String; var image: CGImage }
+
+    var item: CardItem
+    @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var app
+    @AppStorage("passKind") private var kind = Kind.card
+    @AppStorage("lastEventPass") private var remembered = Data()
+    @State private var card = WalletPass(organization: "", summary: "", fields: [.init(label: "Member", value: "")])
+    @State private var show = PassView.newShow()
+    @State private var hasGuestList = false
+    @State private var count = 50
+    @State private var guests = ""
+    @State private var poster: Poster?
+    @State private var choosingPoster = false
+    @State private var done = 0
+    @State private var batch: CancelFlag?
+    @State private var signers: [KeychainPassSigner] = []
+    @State private var signer = 0
+    @State private var file: URL?
+    @State private var error: String?
+    @State private var isWorking = false
+
+    static let accountURL = URL(string: "https://developer.apple.com/account/resources/identifiers/list/passTypeId")!
+    static let authorityURL = URL(string: "https://www.apple.com/certificateauthority/")!
+
+    private var pass: WalletPass { kind == .card ? card : show }
+
+    /// Next Saturday, 8 to 11 PM.
+    private static func newShow() -> WalletPass {
+        let start = Calendar.current.nextDate(after: Date(), matching: DateComponents(hour: 20, weekday: 7), matchingPolicy: .nextTime) ?? Date()
+        return WalletPass(organization: "", summary: "", event: EventDetails(start: start, end: start.addingTimeInterval(3 * 3600)))
+    }
+
+    private var tickets: [Ticket] { hasGuestList ? Ticket.guests(guests) : Ticket.generalAdmission(count) }
+    private var ticketCount: Int { hasGuestList ? tickets.count : count }
+
+    /// The first ticket, as a sample for the preview.
+    private var sample: WalletPass {
+        guard kind == .event else { return card }
+        return show.ticket((hasGuestList ? tickets.first : nil) ?? Ticket(number: 1, code: "SAMPLE"))
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("Kind of pass", selection: $kind) { ForEach(Kind.allCases) { Text($0.title).tag($0) } }
+                .pickerStyle(.segmented).labelsHidden().fixedSize().padding(.top, 20)
+            HStack(alignment: .top, spacing: 28) {
+                VStack(spacing: 12) {
+                    PassFace(item: item, pass: sample, poster: kind == .event ? poster?.image : nil)
+                    Text("Approximate appearance on iOS 27.\n\(kind == .card ? "Earlier versions show a store card." : "Earlier versions show a classic event ticket.")").font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                }
+                Form {
+                    if kind == .card { cardSections } else { eventSections }
+                    Section("Signing") { signing }
+                }
+                .formStyle(.grouped).scrollContentBackground(.hidden)
+            }
+            .padding([.top, .horizontal], 24)
+            Divider()
+            footer.padding(18)
+        }
+        .frame(width: 860, height: 680)
+        .onAppear {
+            signers = KeychainPassSigner.available()
+            if let last = try? JSONDecoder().decode(WalletPass.self, from: remembered), last.event != nil { show = last }
+            if show.barcodeFormat == .none { show.barcodeFormat = .qr }
+        }
+        .onChange(of: pass) { file = nil }
+        .onChange(of: kind) { file = nil; error = nil }
+        .onChange(of: guests) { file = nil }
+        .onChange(of: count) { file = nil }
+        .onDisappear { batch?.cancel() }
+        .fileImporter(isPresented: $choosingPoster, allowedContentTypes: ImageImporter.types) { result in
+            do {
+                let url = try result.get(), picture = try ImageImporter.load(url)
+                guard let image = ImageImporter.decode(picture.data, maxPixels: 2400) else { throw ImageImporter.Failure.unreadable(url.lastPathComponent) }
+                poster = Poster(name: url.lastPathComponent, image: image)
+                file = nil; error = nil
+            } catch { self.error = error.localizedDescription }
+        }
+    }
+
+    @ViewBuilder private var cardSections: some View {
+        Section {
+            TextField("Organization", text: $card.organization, prompt: Text("Riverside Tennis Club"))
+            TextField("Description", text: $card.summary, prompt: Text("Club membership"))
+            TextField("Title", text: $card.logoText, prompt: Text("Optional"))
+        } header: { Text("Pass") } footer: { Text("For cards you issue yourself, such as club or studio memberships. A pass can't pay, and it doesn't replace a bank card.") }
+        Section("Details") {
+            ForEach($card.fields) { $f in
+                HStack {
+                    TextField("Label", text: $f.label, prompt: Text("Label")).labelsHidden()
+                    TextField("Value", text: $f.value, prompt: Text("Value")).labelsHidden()
+                    Button { card.fields.removeAll { $0.id == f.id } } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).accessibilityLabel("Remove detail")
+                }
+            }
+            Button("Add Detail") { card.fields.append(.init(label: "", value: "")) }.disabled(card.fields.count >= 10)
+        }
+        Section("Barcode") {
+            Picker("Type", selection: $card.barcodeFormat) { ForEach(WalletPass.BarcodeFormat.allCases, id: \.self) { Text($0.title).tag($0) } }
+            if card.barcodeFormat != .none { TextField("Contents", text: $card.barcodeMessage) }
+        }
+    }
+
+    private var event: Binding<EventDetails> { Binding { show.event! } set: { show.event = $0 } }
+
+    @ViewBuilder private var eventSections: some View {
+        Section("Event") {
+            TextField("Name", text: event.name, prompt: Text("The Long Way Home"))
+            TextField("Performers", text: event.performers, prompt: Text("Headliner first, separated by commas"))
+            TextField("Venue", text: event.venue, prompt: Text("Union Hall"))
+            TextField("Presented by", text: $show.organization, prompt: Text("Your name or company"))
+            Picker("Type", selection: event.kind) { ForEach(EventDetails.Kind.allCases, id: \.self) { Text($0.title).tag($0) } }
+        }
+        Section {
+            DatePicker("Starts", selection: event.start).onChange(of: show.event!.start) { old, new in
+                // Keep the length of the show when its start moves.
+                show.event!.end += new.timeIntervalSince(old)
+            }
+            DatePicker("Ends", selection: event.end, in: show.event!.start...)
+            Picker("Time zone", selection: event.timeZone) { ForEach(TimeZone.knownTimeZoneIdentifiers, id: \.self) { Text($0.replacingOccurrences(of: "_", with: " ")).tag($0) } }
+        } header: { Text("When") } footer: { Text("On the day, iPhone can suggest the ticket on the Lock Screen.") }
+        .environment(\.timeZone, TimeZone(identifier: show.event!.timeZone) ?? .current)
+        Section("Artwork") {
+            LabeledContent(poster?.name ?? item.name) {
+                HStack {
+                    if poster != nil { Button("Use Card Design") { poster = nil } }
+                    Button("Choose Poster…") { choosingPoster = true }
+                }
+            }
+        }
+        Section {
+            Picker("Admission", selection: $hasGuestList) {
+                Text("General").tag(false)
+                Text("Guest list").tag(true)
+            }.pickerStyle(.segmented)
+            if hasGuestList {
+                TextEditor(text: $guests).font(.body.monospaced()).frame(height: 96).accessibilityLabel("Guest list")
+            } else {
+                TextField("Number of tickets", value: $count, format: .number)
+            }
+        } header: { Text("Tickets") } footer: {
+            Text(hasGuestList ? "One guest per line. Add a seat after a comma: Ana Ruiz, Row C 12." : "Every ticket gets its own code.")
+        }
+        Section {
+            Picker("Code", selection: $show.barcodeFormat) { ForEach(WalletPass.BarcodeFormat.allCases.filter { $0 != .none }, id: \.self) { Text($0.title).tag($0) } }
+        } footer: { Text("You also get a door list of every code. CardForge doesn't scan tickets, so check them against that list with a scanner app, and mark each one off. A copied ticket has the same code.") }
+    }
+
+    @ViewBuilder private var signing: some View {
+        if signers.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("No Pass Type ID certificate found").font(.headline)
+                Text("Wallet only opens passes signed with a certificate from Apple, which comes with a paid Apple Developer account. If you have one, create a Pass Type ID certificate, open it so it's added to your keychain, then check again. Designing and exporting never need this.")
+                    .font(.callout).foregroundStyle(.secondary)
+                HStack {
+                    Link("Open Apple Developer", destination: Self.accountURL)
+                    Button("Check Again") { signers = KeychainPassSigner.available() }
+                }
+            }
+        } else {
+            Picker("Certificate", selection: $signer) { ForEach(signers.indices, id: \.self) { Text(signers[$0].identity.passType).tag($0) } }
+            LabeledContent("Team", value: signers[signer].identity.team)
+            if let d = signers[signer].identity.expires { LabeledContent("Expires", value: d.formatted(date: .abbreviated, time: .omitted)) }
+        }
+    }
+
+    @ViewBuilder private var footer: some View {
+        HStack(spacing: 12) {
+            if let error {
+                Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red).font(.callout).lineLimit(3)
+                if error.contains("WWDR") { Link("Get Certificate", destination: Self.authorityURL) }
+            } else if file != nil {
+                Label(kind == .card ? "Pass signed. Send it to your iPhone, then tap Add there." : "\(done) tickets signed. Email each guest their file. They tap it on iPhone to add it.", systemImage: "checkmark.seal").font(.callout)
+            } else if batch != nil {
+                ProgressView(value: Double(done), total: Double(max(ticketCount, 1))).frame(width: 160)
+                Text("\(done) of \(ticketCount)").monospacedDigit().foregroundStyle(.secondary)
+                Button("Stop") { batch?.cancel() }
+            }
+            Spacer()
+            Button(file == nil ? "Cancel" : "Done") { dismiss() }.keyboardShortcut(.cancelAction)
+            if let file {
+                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
+                if kind == .card { Button("AirDrop…") { airDrop(file) }.keyboardShortcut(.defaultAction) }
+            } else if kind == .event {
+                Button("Make \(ticketCount) Tickets…", action: makeTickets).keyboardShortcut(.defaultAction).disabled(signers.isEmpty || batch != nil || ticketCount < 1)
+            } else {
+                Button("Sign Pass…", action: sign).keyboardShortcut(.defaultAction).disabled(signers.isEmpty || isWorking)
+            }
+        }
+    }
+
+    private func makeTickets() {
+        var pass = show
+        pass.organization = pass.organization.trimmingCharacters(in: .whitespaces)
+        pass.summary = "Ticket for \(show.event!.name)"
+        pass.logoText = pass.organization
+        if let p = pass.problems().first { error = p.localizedDescription; return }
+        remembered = (try? JSONEncoder().encode(pass)) ?? Data()
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.message = "CardForge makes a new folder here for the tickets and the door list."
+        panel.prompt = "Make Tickets"
+        guard panel.runModal() == .OK, let parent = panel.url else { return }
+        let flag = CancelFlag()
+        batch = flag; done = 0; error = nil
+        let (tickets, chosen, key, picture) = (tickets, signers[signer], item.key(width: CardGeometry.standardWidth), poster?.image)
+        Task { [pass] in
+            defer { batch = nil }
+            let source: CGImage? = if let picture { picture } else { await RenderService.shared.artwork(key) }
+            guard let source else { return }
+            let result = await Task.detached {
+                Result {
+                    let images = try PassArtwork.images(for: source, isPoster: picture != nil, isEvent: true)
+                    return try TicketBatch.write(tickets, for: pass, images: images, signer: chosen, named: "\(pass.event!.name) Tickets", in: parent) { n in
+                        Task { @MainActor in done = max(done, n) }
+                    } isCancelled: { flag.isCancelled }
+                }
+            }.value
+            switch result {
+            case .success(let folder): done = tickets.count; file = folder
+            case .failure(let e): if !(e is CancellationError) { error = e.localizedDescription }
+            }
+        }
+    }
+
+    private func sign() {
+        var pass = pass
+        pass.fields.removeAll { $0.label.isEmpty && $0.value.isEmpty }
+        if let p = pass.problems().first { error = p.localizedDescription; return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType("com.apple.pkpass") ?? .data]
+        panel.nameFieldStringValue = "\(item.name).pkpass"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        error = nil
+        isWorking = true
+        let chosen = signers[signer], key = item.key(width: CardGeometry.standardWidth)
+        Task { [pass] in
+            defer { isWorking = false }
+            guard let art = await RenderService.shared.artwork(key) else { return }
+            let result = await RenderService.shared.run {
+                Result { try PassPackager.package(pass, images: PassArtwork.images(for: art), signer: chosen).write(to: url, options: .atomic) }
+            }
+            switch result {
+            case .success: file = url
+            case .failure(let e): error = e.localizedDescription
+            case nil: break
+            }
+        }
+    }
+
+    private func airDrop(_ url: URL) {
+        guard let service = NSSharingService(named: .sendViaAirDrop), service.canPerform(withItems: [url]) else {
+            error = "AirDrop isn't available on this Mac right now. Email the pass to yourself instead."
+            return
+        }
+        service.perform(withItems: [url])
+    }
+}
+
+struct PassFace: View {
+    var item: CardItem
+    var pass: WalletPass
+    var poster: CGImage?
+
+    /// Header first, then the details along the bottom.
+    private var shown: [WalletPass.Field] {
+        guard let e = pass.event else { return Array(pass.fields.prefix(5)) }
+        var day = Date.FormatStyle.dateTime.month(.abbreviated).day().year(), time = Date.FormatStyle.dateTime.hour().minute()
+        let zone = TimeZone(identifier: e.timeZone) ?? .current
+        day.timeZone = zone; time.timeZone = zone
+        let personal = [("Seat", pass.ticket?.seat ?? ""), ("Name", pass.ticket?.holder ?? "")].filter { !$0.1.isEmpty }
+        let rows = [("Date", e.start.formatted(day)), ("Event", e.name), ("Venue", e.venue)] + (personal.count < 2 ? [("Starts", e.start.formatted(time))] : []) + personal
+        return rows.map { .init(label: $0.0, value: $0.1) }
+    }
+
+    var body: some View {
+        // 358 × 448 points, the artwork size in Apple's guidelines.
+        let w: CGFloat = 268, h = w * 448 / 358
+        ZStack(alignment: .topLeading) {
+            if let poster {
+                Image(decorative: poster, scale: 1).resizable().scaledToFill().frame(width: w, height: h).clipped()
+            } else {
+                CardFace(item: item, width: h * CGFloat(CardGeometry.aspect)).rotationEffect(.degrees(90)).frame(width: w, height: h)
+            }
+            LinearGradient(colors: [.black.opacity(0.45), .clear, .clear, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
+            VStack(alignment: .leading) {
+                HStack(alignment: .top) {
+                    Text(pass.event == nil ? pass.logoText : pass.organization).font(.headline)
+                    Spacer()
+                    if let f = shown.first { field(f, .trailing) }
+                }
+                Spacer()
+                if pass.event != nil {
+                    // A placeholder pattern: real codes are made with the tickets.
+                    Image(systemName: "qrcode").resizable().frame(width: 64, height: 64).foregroundStyle(.black).padding(8)
+                        .background(.white, in: .rect(cornerRadius: 8)).frame(maxWidth: .infinity).padding(.bottom, 10)
+                        .accessibilityHidden(true)
+                }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: pass.event == nil ? 4 : 2), alignment: .leading, spacing: 8) {
+                    ForEach(shown.dropFirst()) { field($0, .leading) }
+                }
+            }
+            .foregroundStyle(.white).padding(16)
+        }
+        .frame(width: w, height: h)
+        .clipShape(.rect(cornerRadius: 14, style: .continuous))
+        .shadow(color: .black.opacity(0.4), radius: 16, y: 10)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func field(_ f: WalletPass.Field, _ a: HorizontalAlignment) -> some View {
+        VStack(alignment: a, spacing: 1) {
+            Text(f.label.uppercased()).font(.system(size: 9, weight: .semibold)).opacity(0.8)
+            Text(f.value).font(.system(size: 13, weight: .medium)).lineLimit(1)
+        }
+    }
+}

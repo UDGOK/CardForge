@@ -56,6 +56,10 @@ enum ImageImporter {
         CGImageSourceCreateWithURL(url as CFURL, nil).flatMap { thumbnail($0, min(maxPixels, 8192)) }
     }
 
+    static func decode(_ data: Data, maxPixels: Int) -> CGImage? {
+        CGImageSourceCreateWithData(data as CFData, nil).flatMap { thumbnail($0, maxPixels) }
+    }
+
     private static func thumbnail(_ source: CGImageSource, _ size: Int) -> CGImage? {
         CGImageSourceCreateThumbnailAtIndex(source, 0, [
             kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,

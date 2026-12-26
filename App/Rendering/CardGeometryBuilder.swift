@@ -120,18 +120,20 @@ enum StudioEnvironment {
             Panel(yaw: -2.5, pitch: 0.2, width: 0.12, height: 0.7, power: 6, tint: [1, 1, 1]),
         ]
         for y in 0..<h {
-            let pitch = (0.5 - (Float(y) + 0.5) / Float(h)) * .pi
+            let pitch: Float = (0.5 - (Float(y) + 0.5) / Float(h)) * .pi
             for x in 0..<w {
                 // The centre of the image faces +Z, toward the viewer.
-                let yaw = ((Float(x) + 0.5) / Float(w) - 0.5) * 2 * .pi
+                let yaw: Float = ((Float(x) + 0.5) / Float(w) - 0.5) * 2 * .pi
                 var c = SIMD3<Float>(repeating: 0.055 + 0.20 * smoothstep(-0.5, 1.4, pitch))
                 for p in panels {
                     var dx = abs(yaw - p.yaw)
                     if dx > .pi { dx = 2 * .pi - dx }
-                    let sx = 1 - smoothstep(p.width - 0.05, p.width + 0.05, dx * max(0.2, cos(pitch)))
-                    let sy = 1 - smoothstep(p.height - 0.05, p.height + 0.05, abs(pitch - p.pitch))
+                    let sx: Float = 1 - smoothstep(p.width - 0.05, p.width + 0.05, dx * max(0.2, cos(pitch)))
+                    let sy: Float = 1 - smoothstep(p.height - 0.05, p.height + 0.05, abs(pitch - p.pitch))
                     // Softboxes are hotter in the middle.
-                    c += p.tint * (p.power * sx * sy * (0.7 + 0.3 * (1 - dx / max(p.width, 0.01))))
+                    let falloff: Float = 1 - 0.3 * dx / max(p.width, 0.01)
+                    let power: Float = p.power * sx * sy * falloff
+                    c += p.tint * power
                 }
                 let i = (y * w + x) * 4
                 px[i] = max(0, c.x); px[i + 1] = max(0, c.y); px[i + 2] = max(0, c.z)

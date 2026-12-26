@@ -81,6 +81,26 @@ import Testing
         #expect(bad.status != 0)
     }
 
+    @Test func eventTicketsAreSignedOneByOne() throws {
+        let s = try Scratch()
+        let (identity, ca) = try Self.identity(s, uid: "pass.app.cardforge.test")
+        let start = Date().addingTimeInterval(86_400)
+        let pass = WalletPass(organization: "Night Owl Presents", summary: "Concert ticket",
+                              event: EventDetails(name: "The Long Way Home", venue: "Union Hall", start: start, end: start.addingTimeInterval(7200)))
+        let images = try PassArtwork.images(for: solid(800, 1200, 0.5, 0.1, 0.6), isPoster: true, isEvent: true)
+        #expect(images["artwork@3x.png"] != nil && images["background@2x.png"] != nil && images["strip@2x.png"] == nil)
+        let folder = try TicketBatch.write(Ticket.guests("Ana, C 12\nBen, C 13"), for: pass, images: images, signer: KeychainPassSigner(identity, intermediate: ca), named: "Tickets", in: s.url)
+        for (i, name) in ["Ticket 0001 Ana.pkpass", "Ticket 0002 Ben.pkpass"].enumerated() {
+            let unzip = Process()
+            unzip.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
+            unzip.arguments = ["-q", folder.appendingPathComponent(name).path, "-d", "t\(i)"]
+            unzip.currentDirectoryURL = s.url
+            try unzip.run(); unzip.waitUntilExit()
+            let r = try Self.openssl(s, "smime", "-verify", "-inform", "DER", "-in", "t\(i)/signature", "-content", "t\(i)/manifest.json", "-CAfile", "ca.pem", "-purpose", "any", "-out", "ok.json")
+            #expect(r.status == 0, "\(r.text)")
+        }
+    }
+
     @Test func otherCertificatesAreRefused() throws {
         let s = try Scratch()
         let (identity, ca) = try Self.identity(s, uid: "someone")
