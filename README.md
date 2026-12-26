@@ -53,7 +53,7 @@ What you can do is export the artwork, or put it on a Wallet pass that you issue
 
 ## Requirements
 
-macOS 14 or later, on Apple silicon or Intel. Liquid Glass appears on macOS 26 and later; earlier versions use standard materials.
+macOS 14 or later, on Apple silicon or Intel. Tested on macOS 15 and 26, not yet on 14. Liquid Glass appears on macOS 26 and later; earlier versions use standard materials.
 
 ## Install and build
 

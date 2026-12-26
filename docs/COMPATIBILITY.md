@@ -35,7 +35,7 @@ Wallet doesn't stop someone from sharing a ticket file. Each code should be acce
 
 ## How each part has been checked
 
-The tests run on Apple silicon with macOS 26, and on an Intel Mac with macOS 26. macOS 14 and 15 are supported by the build settings, but nobody has run CardForge there yet.
+The tests run on macOS 26, on Apple silicon and on Intel. On macOS 15, an automated job installs the disk image and opens six screens. CardForge is built for macOS 14 too, but hasn't been run there.
 
 | Area | Checked by automated tests | Still needs a person |
 | --- | --- | --- |

@@ -89,13 +89,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" CardForge.dmg CardForge-Artwork.zip --generate-notes
 
-  # Installs the finished disk image on older systems and opens the app.
+  # Installs the finished disk image on an older system and opens the app. GitHub has no macOS 14 machines any more.
   older-macos:
     needs: package
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-15]
+        os: [macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     permissions:
