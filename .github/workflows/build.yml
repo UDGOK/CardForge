@@ -72,6 +72,16 @@ jobs:
             CardForge-Artwork.zip
             screenshots
             build.log
+      - name: Preview release
+        # One rolling prerelease with the newest build from main.
+        if: always() && github.ref == 'refs/heads/main' && hashFiles('CardForge.dmg') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ditto -c -k --keepParent screenshots Screenshots.zip
+          gh release view preview >/dev/null 2>&1 || gh release create preview --prerelease --target main --title "Latest build" --notes "Built automatically from main."
+          gh release edit preview --notes "Built automatically from $GITHUB_SHA."
+          for f in CardForge.dmg CardForge-Artwork.zip Screenshots.zip; do [ -f "$f" ] && gh release upload preview "$f" --clobber; done
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:

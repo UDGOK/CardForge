@@ -85,7 +85,7 @@ func decoded(_ data: Data) throws -> (image: CGImage, type: String) {
         let layer = CardLayer("i", .image(ImageSpec(asset: "stored.\(i.fileExtension)", aspect: i.aspect)), transform: LayerTransform(scale: 0.5))
         let b = try #require(PlatformRasterizer(assets: s.url).bitmap(for: layer, width: 317, height: 200))
         let centre = b.color![100 * 317 + 158]
-        #expect(centre.r > 0.6 && centre.g < 0.1)
+        #expect(centre.x > 0.6 && centre.y < 0.1)
         #expect(b.coverage[0] == 0)
     }
 
