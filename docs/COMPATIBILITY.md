@@ -9,6 +9,8 @@
 | Model and iOS version | Needs Xcode or `ideviceinfo` | Yes | Yes |
 | Pass you issue, full artwork | Needs Apple certificate | `posterGeneric` style | No |
 | Pass you issue, artwork as a banner | Needs Apple certificate | | `storeCard` style |
+| Event ticket, full artwork | Needs Apple certificate | `posterGeneric` style | No |
+| Event ticket, classic look | Needs Apple certificate | | `eventTicket` style |
 | Change payment or transit card artwork | No | No | No |
 
 ## Payment card artwork
@@ -23,6 +25,14 @@ CardForge writes one file for both kinds of pass. iOS 27 uses the [poster style]
 
 Wallet only opens passes signed with an Apple-issued Pass Type ID certificate.
 
+## Event tickets
+
+Each ticket holds two styles. iOS 27 shows the [poster style](https://developer.apple.com/documentation/walletpasses/creating-a-poster-generic-pass), which Apple says can carry an `eventTicket` fallback for earlier versions.
+
+CardForge doesn't use Apple's separate poster *event* ticket. Apple says that style [isn't compatible with tickets that need a QR code or barcode](https://developer.apple.com/documentation/walletpasses/creating-an-event-pass-using-semantic-tags), and its contactless entry needs a special entitlement from Apple.
+
+Wallet doesn't stop someone from sharing a ticket file. Each code should be accepted once.
+
 ## How each part has been checked
 
 > **Status: the macOS app has not been compiled yet.** Only the engine's 34 tests have run, on Linux. The Mac tests below are written and still have to run.
@@ -32,6 +42,7 @@ Wallet only opens passes signed with an Apple-issued Pass Type ID certificate.
 | Artwork engine, library, storage, undo | Yes | |
 | Import, export, 3D rendering | Yes, on a Mac | |
 | Pass file and signature | Yes, with a test certificate, checked by `openssl` | Adding a pass signed by an Apple certificate to Wallet |
+| Event tickets | Content, unique codes, door list and signature | Adding one to Wallet and scanning it at a door |
 | Poster style on iOS 27 | Structure only | How it looks on an iPhone |
 | Sending a pass | No | AirDrop to an iPhone. Apple's guidelines mention email and the web, so email is the fallback |
 | iPhone detection | Parsing, and that no phone is reported when none is attached | Connecting, trusting and unplugging a real iPhone |

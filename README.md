@@ -34,6 +34,13 @@ What you can do is export the artwork, or put it on a Wallet pass that you issue
 
 **Wallet passes.** Make a signed pass for something you issue, such as a club membership. This needs a Pass Type ID certificate from a paid Apple Developer account. Nothing else in CardForge does. Card numbers are refused.
 
+**Event tickets.** Issue tickets for your own concerts and shows, for general admission or from a guest list with seats.
+- Every ticket has its own unguessable code, as QR, PDF417, Aztec or Code 128
+- Use a card design or your own poster as the artwork
+- CardForge saves one file per ticket, plus a door list of every code as a spreadsheet
+- Tickets need the same Apple certificate as other passes
+- CardForge doesn't sell, send or scan tickets. A copied ticket carries the same code, so mark codes off at the door
+
 **Connected Device.** Shows an iPhone connected by USB, using macOS's own device registry. Model and iOS version come from Apple's `devicectl` (part of Xcode) or `ideviceinfo` if you have either. CardForge only reads from the phone.
 
 **My Cards and Favorites.** Your cards are ordinary folders in `~/Library/Application Support/CardForge/Cards`. Deleting a card moves it to the Trash.

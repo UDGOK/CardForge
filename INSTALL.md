@@ -22,7 +22,15 @@ This part needs a paid Apple Developer account.
 1. In your developer account, create a Pass Type ID and a certificate for it.
 2. Download the certificate and open it, so it's added to your keychain next to its private key.
 3. If CardForge says Apple's intermediate certificate is missing, download the WWDR certificate from [Apple's certificate authority page](https://www.apple.com/certificateauthority/) and open it.
-4. Choose Make Wallet Pass on any card.
+4. Choose Make Pass or Tickets on any card.
+
+### Tickets for a show
+
+1. Choose Event Tickets, then fill in the event, venue and times.
+2. Enter a number of tickets, or paste a guest list with one `Name, Seat` per line.
+3. Click Make Tickets and pick a folder. CardForge makes a new folder with a `.pkpass` file per ticket and `Door List.csv`.
+4. Send each guest their own file by email. They tap it on iPhone to add it.
+5. Before selling tickets, add one to your own iPhone and scan it with the scanner you'll use at the door.
 
 ## Uninstalling
 
