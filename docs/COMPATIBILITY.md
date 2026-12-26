@@ -35,7 +35,7 @@ Wallet doesn't stop someone from sharing a ticket file. Each code should be acce
 
 ## How each part has been checked
 
-> **Status: the macOS app has not been compiled yet.** Only the engine's 34 tests have run, on Linux. The Mac tests below are written and still have to run.
+The tests run on Apple silicon with macOS 26, and on an Intel Mac with macOS 26. macOS 14 and 15 are supported by the build settings, but nobody has run CardForge there yet.
 
 | Area | Checked by automated tests | Still needs a person |
 | --- | --- | --- |

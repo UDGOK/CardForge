@@ -3,7 +3,7 @@
 # Usage: Tools/screenshots.sh <CardForge.app> <output folder>
 # The terminal needs Screen Recording permission. Uses a separate home folder, so your own cards are untouched.
 set -uo pipefail
-app=$1 out=$2
+app=$(cd "$1" && pwd) out=$2
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
 home=$(mktemp -d)
@@ -24,23 +24,23 @@ shot() { # name, seconds to wait, arguments…
   kill $pid; while kill -0 $pid 2>/dev/null; do sleep 0.2; done
 }
 failed=0
-shot gallery 25 -screen gallery || failed=1
-shot studio 14 -screen studio -design platinum-titanium -studioMode single || failed=1
-shot studio-carbon 14 -screen studio -design forged-carbon || failed=1
-shot studio-stack 14 -screen studio -design rosette-navy -studioMode stack || failed=1
+shot gallery 12 -screen gallery || failed=1
+shot studio 9 -screen studio -design platinum-titanium -studioMode single || failed=1
+shot studio-carbon 9 -screen studio -design forged-carbon || failed=1
+shot studio-stack 9 -screen studio -design rosette-navy -studioMode stack || failed=1
 shot studio-wallet 12 -screen studio -design rose-gold -studioMode wallet || failed=1
-shot studio-compare 14 -screen studio -design burnt-titanium -studioMode compare || failed=1
-shot create 12 -screen create || failed=1
-shot editor 16 -screen create -design nero-marble || failed=1
-shot mycards 10 -screen myCards || failed=1
-shot favorites 8 -screen favorites || failed=1
-shot device 14 -screen device || failed=1
-shot settings 8 -screen settings || failed=1
-shot pass 12 -screen studio -design black-gold -sheet pass -passKind card || failed=1
-shot tickets 12 -screen studio -design neon-district -sheet pass -passKind event || failed=1
-shot export 12 -screen studio -design lapis -sheet export || failed=1
-shot gallery-light 25 -screen gallery -appearance light || failed=1
-shot studio-light 14 -screen studio -design bullion -appearance light || failed=1
-shot editor-light 14 -screen create -design damascus -appearance light || failed=1
+shot studio-compare 9 -screen studio -design burnt-titanium -studioMode compare || failed=1
+shot create 7 -screen create || failed=1
+shot editor 9 -screen create -design nero-marble || failed=1
+shot mycards 7 -screen myCards || failed=1
+shot favorites 7 -screen favorites || failed=1
+shot device 9 -screen device || failed=1
+shot settings 7 -screen settings || failed=1
+shot pass 7 -screen studio -design black-gold -sheet pass -passKind card || failed=1
+shot tickets 7 -screen studio -design neon-district -sheet pass -passKind event || failed=1
+shot export 7 -screen studio -design lapis -sheet export || failed=1
+shot gallery-light 12 -screen gallery -appearance light || failed=1
+shot studio-light 9 -screen studio -design bullion -appearance light || failed=1
+shot editor-light 9 -screen create -design damascus -appearance light || failed=1
 rm -rf "$home"
 exit $failed
