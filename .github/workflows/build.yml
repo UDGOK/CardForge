@@ -28,7 +28,8 @@ jobs:
       - name: App tests
         run: |
           set -o pipefail
-          xcodebuild test -project CardForge.xcodeproj -scheme CardForge -destination 'platform=macOS' \
+          xcodebuild test -project CardForge.xcodeproj -scheme CardForge -configuration Release -destination 'platform=macOS' \
+            ENABLE_TESTABILITY=YES ONLY_ACTIVE_ARCH=YES \
             -derivedDataPath build -resultBundlePath TestResults.xcresult | tee test.log | grep -E "error:|warning: [^m]|✔|✘|TEST|Executed" || { tail -60 test.log; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
@@ -60,7 +61,7 @@ jobs:
           swift build -c release --package-path CardForgeCore --product cardforge-render
           CardForgeCore/.build/release/cardforge-render "CardForge Artwork" --width 1536
           test "$(ls "CardForge Artwork" | wc -l)" -ge 50
-          ditto -c -k --keepParent "CardForge Artwork" CardForge-Artwork.zip
+          ditto -c -k --norsrc --keepParent "CardForge Artwork" CardForge-Artwork.zip
       - name: Screenshots
         run: Tools/screenshots.sh build/Build/Products/Release/CardForge.app screenshots
       - uses: actions/upload-artifact@v4
@@ -78,7 +79,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ditto -c -k --keepParent screenshots Screenshots.zip
+          ditto -c -k --norsrc --keepParent screenshots Screenshots.zip
           gh release view preview >/dev/null 2>&1 || gh release create preview --prerelease --target main --title "Latest build" --notes "Built automatically from main."
           gh release edit preview --notes "Built automatically from $GITHUB_SHA."
           for f in CardForge.dmg CardForge-Artwork.zip Screenshots.zip; do [ -f "$f" ] && gh release upload preview "$f" --clobber; done

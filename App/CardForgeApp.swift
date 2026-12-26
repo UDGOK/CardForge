@@ -95,10 +95,11 @@ struct AppCommands: Commands {
 
 struct RootView: View {
     @Environment(AppModel.self) private var app
+    @State private var columns = NavigationSplitViewVisibility.automatic
 
     var body: some View {
         @Bindable var app = app
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             List(selection: Binding { Optional(app.screen) } set: { if let s = $0 { app.screen = s } }) {
                 ForEach([Screen.myCards, .gallery, .create, .studio, .favorites]) { row($0) }
                 Section { ForEach([Screen.device, .settings]) { row($0) } }
@@ -118,9 +119,13 @@ struct RootView: View {
                 }
             }
             .navigationTitle(app.screen == .create ? app.editor?.name ?? app.screen.title : app.screen.title)
+            .hidesToolbarTitle(app.screen != .studio && app.screen != .settings && !isEditing)
+            .toolbarBackground(.hidden, for: .windowToolbar)
         }
         .tint(.silver)
         .task { app.device.start() }
+        // The canvas gets the room while a card is open.
+        .onChange(of: isEditing, initial: true) { _, on in withAnimation { columns = on ? .detailOnly : .all } }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in app.editor?.saveNow() }
         .sheet(item: $app.exporting) { ExportView(item: $0) }
         .sheet(item: $app.makingPass) { PassView(item: $0) }
@@ -128,6 +133,8 @@ struct RootView: View {
             Button("OK") {}
         } message: { Text(app.error ?? "") }
     }
+
+    private var isEditing: Bool { app.screen == .create && app.editor != nil }
 
     private func row(_ s: Screen) -> some View {
         Label(s.title, systemImage: s.symbol)

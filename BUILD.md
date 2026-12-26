@@ -4,7 +4,7 @@ You need macOS with Xcode 26 or later. There is nothing else to install and no a
 
 ## In Xcode
 
-Open `CardForge.xcodeproj` and press Run. The project signs for local use, so you don't need to choose a team.
+Open `CardForge.xcodeproj` and press Run. The project signs for local use, so you don't need to choose a team. Debug builds draw cards slowly. To judge speed, set Run to Release in Product > Scheme > Edit Scheme.
 
 ## From the command line
 
@@ -27,7 +27,7 @@ swift test --package-path CardForgeCore -Xswiftc -O
 ```
 
 ```bash
-xcodebuild test -project CardForge.xcodeproj -scheme CardForge -destination 'platform=macOS'
+xcodebuild test -project CardForge.xcodeproj -scheme CardForge -configuration Release -destination 'platform=macOS' ENABLE_TESTABILITY=YES ONLY_ACTIVE_ARCH=YES
 ```
 
 Artwork library as PNG files:

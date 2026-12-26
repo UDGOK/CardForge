@@ -3,29 +3,33 @@
 # Usage: Tools/screenshots.sh <CardForge.app> <output folder>
 # The terminal needs Screen Recording permission. Uses a separate home folder, so your own cards are untouched.
 set -uo pipefail
-bin="$1/Contents/MacOS/CardForge" out=$2
+app=$1 out=$2
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
 home=$(mktemp -d)
 swiftc -O "$here/window-id.swift" -o "$home/window-id"
+# Hosted machines start with a very small display.
+[ -n "${CI:-}" ] && "$home/window-id" --largest-display
 
 shot() { # name, seconds to wait, arguments…
   local name=$1 wait=$2; shift 2
-  CFFIXED_USER_HOME="$home" "$bin" -ApplePersistenceIgnoreState YES "$@" 2>"$out/$name.log" &
-  local pid=$!
+  # `open` brings the app to the front, as a person would.
+  open -n -a "$app" --env CFFIXED_USER_HOME="$home" --args -ApplePersistenceIgnoreState YES "$@"
   sleep "$wait"
-  if ! kill -0 $pid 2>/dev/null; then echo "$name: the app quit early"; cat "$out/$name.log"; return 1; fi
+  local pid; pid=$(pgrep -nx CardForge) || { echo "$name: the app quit early"; return 1; }
   # Sheets are windows of their own, so those need the whole screen.
   local target=(-l "$("$home/window-id" $pid)")
   case " $* " in *" -sheet "*) target=() ;; esac
   screencapture -x -o ${target[@]+"${target[@]}"} "$out/$name.png" && echo "$name ok, $(ps -o rss= -p $pid | awk '{printf "%d MB", $1/1024}')"
-  kill $pid; wait $pid 2>/dev/null
-  [ -s "$out/$name.log" ] || rm -f "$out/$name.log"
+  kill $pid; while kill -0 $pid 2>/dev/null; do sleep 0.2; done
 }
 failed=0
 shot gallery 25 -screen gallery || failed=1
-shot studio 14 -screen studio -design platinum-titanium || failed=1
+shot studio 14 -screen studio -design platinum-titanium -studioMode single || failed=1
 shot studio-carbon 14 -screen studio -design forged-carbon || failed=1
+shot studio-stack 14 -screen studio -design rosette-navy -studioMode stack || failed=1
+shot studio-wallet 12 -screen studio -design rose-gold -studioMode wallet || failed=1
+shot studio-compare 14 -screen studio -design burnt-titanium -studioMode compare || failed=1
 shot create 12 -screen create || failed=1
 shot editor 16 -screen create -design nero-marble || failed=1
 shot mycards 10 -screen myCards || failed=1

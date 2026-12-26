@@ -44,6 +44,8 @@ final class CardStage {
     let camera = SCNNode()
     private let pivot = SCNNode()
     private let key = SCNNode()
+    /// A small lamp near the card. Its highlight falls off across the face, which is what makes brushed metal read as metal.
+    private let lamp = SCNNode()
     private var cards: [SCNNode] = []
 
     private(set) var layout: StageLayout = .single
@@ -82,6 +84,11 @@ final class CardStage {
         light.orthographicScale = 3
         key.light = light
         scene.rootNode.addChildNode(key)
+        let bulb = SCNLight()
+        bulb.type = .omni
+        bulb.color = NSColor(srgbRed: 1, green: 0.97, blue: 0.93, alpha: 1)
+        lamp.light = bulb
+        scene.rootNode.addChildNode(lamp)
         scene.lightingEnvironment.contents = StudioEnvironment.image
         scene.background.contents = NSColor.clear
         apply(StageLighting())
@@ -91,7 +98,8 @@ final class CardStage {
     func apply(_ l: StageLighting) {
         scene.lightingEnvironment.intensity = 0.5 + 1.5 * l.intensity
         scene.lightingEnvironment.contentsTransform = SCNMatrix4MakeRotation(CGFloat(l.yaw), 0, 1, 0)
-        key.light?.intensity = 250 + 900 * l.intensity
+        key.light?.intensity = 120 + 520 * l.intensity
+        lamp.light?.intensity = 300 + 1100 * l.intensity
     }
 
     /// Replaces the cards on stage, front card first.
@@ -127,6 +135,7 @@ final class CardStage {
         // The pointer leans the card a little, so its reflections travel.
         pivot.eulerAngles = SCNVector3(pitch.value - lightY.value * 0.10, yaw.value + lightX.value * 0.14, 0)
         key.eulerAngles = SCNVector3(-0.75 + lightY.value * 0.5, -0.45 + lightX.value * 0.9, 0)
+        lamp.position = SCNVector3(-0.62 + lightX.value * 1.1, 0.42 + lightY.value * 0.7, 0.95)
         let s = spread.value
         for (i, card) in cards.enumerated() {
             let d = Double(i)

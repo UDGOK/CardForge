@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 struct CreateView: View {
     @Environment(AppModel.self) private var app
     @State private var isImporting = false
+    @State private var available: CGFloat = 0
 
     /// A representative finish for each kind of surface.
     static let stocks: [CardItem] = SurfaceKind.allCases.compactMap { kind in
@@ -23,16 +24,19 @@ struct CreateView: View {
                 ScreenTitle(title: "Choose your stock", subtitle: "Pick a surface to start from. You can change everything later.") {
                     Button("Start from a Picture…", systemImage: "photo") { isImporting = true }.glassButton().controlSize(.large)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 184), spacing: 24)], alignment: .leading, spacing: 28) {
+                let (columns, width) = CardGrid.fit(available, minimum: 176)
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: CardGrid.gap), count: columns), alignment: .leading, spacing: 28) {
                     ForEach(Self.stocks) { s in
                         Button { app.create(name: "\(s.name) Card", design: s.design) } label: {
                             VStack(alignment: .leading, spacing: 10) {
-                                TiltingCard(item: s, width: 184)
+                                TiltingCard(item: s, width: width)
                                 Text(s.name).font(.callout.weight(.medium))
                             }.contentShape(.rect)
                         }.buttonStyle(.plain)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
             }
             .padding(36)
         }
@@ -69,7 +73,7 @@ struct EditorView: View {
     var body: some View {
         HStack(spacing: 0) {
             LayerPanel(editor: editor) { isImporting = true }
-                .frame(width: 224).padding([.leading, .vertical], 16)
+                .frame(width: 212).padding([.leading, .vertical], 16)
             VStack(spacing: 14) {
                 if is3D {
                     CardStageView(items: [item], label: "3D preview of \(editor.name)")
@@ -80,7 +84,7 @@ struct EditorView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             InspectorPanel(editor: editor)
-                .frame(width: 292).padding([.trailing, .vertical], 16)
+                .frame(width: 276).padding([.trailing, .vertical], 16)
         }
         .toolbar { toolbar }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: ImageImporter.types, allowsMultipleSelection: true) { r in
@@ -97,7 +101,7 @@ struct EditorView: View {
                 Text("Flat").tag(false)
                 Text("3D").tag(true)
             }.pickerStyle(.segmented).labelsHidden().frame(width: 130)
-            Toggle("Before", isOn: $showsOriginal).toggleStyle(.button).disabled(is3D || originalImage == nil).help("Show the card as it was when you opened it")
+            Toggle("Before", isOn: $showsOriginal).toggleStyle(.button).fixedSize().disabled(is3D || originalImage == nil).help("Show the card as it was when you opened it")
             Text(editor.hasUnsavedChanges ? "Saving…" : "Saved on this Mac").font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
         }
         .padding(.bottom, 18)

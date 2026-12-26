@@ -72,10 +72,12 @@ struct CardGrid: View {
 
     @Environment(AppModel.self) private var app
     @State private var deleting: CardItem?
-    private let width: CGFloat = 264
+    @State private var available: CGFloat = 0
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: width, maximum: 340), spacing: 32)], alignment: .leading, spacing: 36) {
+        // Cards share the width evenly, so the grid always meets both margins.
+        let (columns, width) = CardGrid.fit(available)
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: Self.gap), count: columns), alignment: .leading, spacing: 36) {
             ForEach(items) { item in
                 Button { open(item) } label: {
                     VStack(alignment: .leading, spacing: 14) {
@@ -96,7 +98,17 @@ struct CardGrid: View {
                 .help(item.detail)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
         .confirmDelete($deleting)
+    }
+
+    static let gap: CGFloat = 32
+
+    static func fit(_ available: CGFloat, minimum: CGFloat = 230) -> (columns: Int, width: CGFloat) {
+        guard available > minimum else { return (1, minimum) }
+        let n = Int((available + gap) / (minimum + gap))
+        return (n, ((available - gap * CGFloat(n - 1)) / CGFloat(n)).rounded(.down))
     }
 }
 

@@ -98,7 +98,7 @@ struct StudioView: View {
         HStack(spacing: 22) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(app.studioItem.name).font(.sectionTitle)
-                Text("Preview only. Nothing on your iPhone changes.").font(.caption).foregroundStyle(.secondary)
+                Text("Preview only. Nothing on your iPhone changes.").font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
             if mode == .compare {
@@ -107,8 +107,8 @@ struct StudioView: View {
                 }.frame(width: 210)
             }
             if mode != .wallet {
-                Slider(value: $lighting.intensity, in: 0...1) { Image(systemName: "sun.max") }.frame(width: 140).accessibilityLabel("Brightness")
-                Slider(value: $lighting.yaw, in: -Double.pi...Double.pi) { Image(systemName: "light.panel") }.frame(width: 140).accessibilityLabel("Studio rotation")
+                Slider(value: $lighting.intensity, in: 0...1) { Image(systemName: "sun.max") }.frame(minWidth: 90, maxWidth: 140).accessibilityLabel("Brightness")
+                Slider(value: $lighting.yaw, in: -Double.pi...Double.pi) { Image(systemName: "light.panel") }.frame(minWidth: 90, maxWidth: 140).accessibilityLabel("Studio rotation")
                 Button { showsBack.toggle() } label: { Image(systemName: "arrow.trianglehead.2.clockwise.rotate.90") }.glassButton().accessibilityLabel("Flip card").help("Flip card")
             }
             Button("Customize") { app.edit(app.studioItem) }.glassButton(prominent: true)
@@ -118,6 +118,7 @@ struct StudioView: View {
     }
 
     private var strip: some View {
+        ScrollViewReader { proxy in
         ScrollView(.horizontal) {
             LazyHStack(spacing: 14) {
                 ForEach(app.everything) { item in
@@ -134,6 +135,8 @@ struct StudioView: View {
         }
         .scrollIndicators(.never)
         .frame(height: 100)
+        .onAppear { proxy.scrollTo(app.studioItem.id, anchor: .center) }
+        }
     }
 
     private func savePicture() {

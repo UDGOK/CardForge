@@ -40,6 +40,11 @@ extension View {
         }
     }
 
+    /// For screens that show their own large title.
+    @ViewBuilder func hidesToolbarTitle(_ hidden: Bool) -> some View {
+        if #available(macOS 15, *) { toolbar(removing: hidden ? .title : nil) } else { self }
+    }
+
     @ViewBuilder func glassButton(prominent: Bool = false) -> some View {
         if #available(macOS 26, *) {
             if prominent { buttonStyle(.glassProminent) } else { buttonStyle(.glass) }
