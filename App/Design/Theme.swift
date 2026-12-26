@@ -33,7 +33,8 @@ extension View {
     @ViewBuilder func glassPanel(cornerRadius: CGFloat = 20) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         if #available(macOS 26, *) {
-            glassEffect(.regular, in: shape)
+            // Behind the content, not around it: menus inside a glass view draw their labels for a light background.
+            background { Color.clear.glassEffect(.regular, in: shape) }
         } else {
             background(.ultraThinMaterial, in: shape)
                 .overlay { shape.strokeBorder(.white.opacity(0.10)) }

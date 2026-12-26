@@ -46,6 +46,14 @@ import Testing
         #expect(o["expirationDate"] as? String == "2027-03-20T05:00:00-05:00")
     }
 
+    @Test func movingAShowKeepsItsLength() {
+        let start = Date(timeIntervalSinceReferenceDate: 827_197_200)
+        var e = EventDetails(start: start, end: start + 10_800)
+        e.move(to: start + 86_400)
+        #expect(e.start == start + 86_400)
+        #expect(e.end == start + 97_200)
+    }
+
     @Test func eventProblemsAreExplained() {
         var p = pass()
         p.event?.name = " "; p.event?.venue = ""; p.event?.end = start

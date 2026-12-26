@@ -50,6 +50,12 @@ public struct EventDetails: Codable, Hashable, Sendable {
         performers.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
 
+    /// Moves the show, keeping its length.
+    public mutating func move(to newStart: Date) {
+        end += newStart.timeIntervalSince(start)
+        start = newStart
+    }
+
     /// Late shows run over, so tickets stay current for a while after the end.
     public var expires: Date { end.addingTimeInterval(6 * 3600) }
 

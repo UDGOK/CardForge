@@ -81,7 +81,7 @@ enum CardMaterials {
         if let e = t.emission { face.emission.contents = e }
         if t.clearcoat > 0 {
             face.clearCoat.contents = CGFloat(t.clearcoat)
-            face.clearCoatRoughness.contents = CGFloat(0.04)
+            face.clearCoatRoughness.contents = CGFloat(0.35)
         }
         for p in [face.diffuse, face.metalness, face.roughness, face.normal, face.emission] {
             p.maxAnisotropy = 16

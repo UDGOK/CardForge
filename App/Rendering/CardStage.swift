@@ -96,10 +96,10 @@ final class CardStage {
     }
 
     func apply(_ l: StageLighting) {
-        scene.lightingEnvironment.intensity = 0.5 + 1.5 * l.intensity
+        scene.lightingEnvironment.intensity = 0.25 + 0.9 * l.intensity
         scene.lightingEnvironment.contentsTransform = SCNMatrix4MakeRotation(CGFloat(l.yaw), 0, 1, 0)
-        key.light?.intensity = 120 + 520 * l.intensity
-        lamp.light?.intensity = 20 + 70 * l.intensity
+        key.light?.intensity = 20 + 90 * l.intensity
+        lamp.light?.intensity = 1 + 6 * l.intensity
     }
 
     /// Replaces the cards on stage, front card first.
@@ -135,7 +135,7 @@ final class CardStage {
         // The pointer leans the card a little, so its reflections travel.
         pivot.eulerAngles = SCNVector3(pitch.value - lightY.value * 0.10, yaw.value + lightX.value * 0.14, 0)
         key.eulerAngles = SCNVector3(-0.75 + lightY.value * 0.5, -0.45 + lightX.value * 0.9, 0)
-        lamp.position = SCNVector3(-0.62 + lightX.value * 1.1, 0.42 + lightY.value * 0.7, 0.95)
+        lamp.position = SCNVector3(0.1 + lightX.value * 0.9, 0.45 + lightY.value * 0.6, 0.95)
         let s = spread.value
         for (i, card) in cards.enumerated() {
             let d = Double(i)

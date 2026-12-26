@@ -166,7 +166,7 @@ func decoded(_ data: Data) throws -> (image: CGImage, type: String) {
     }
 
     /// Metal needs a highlight that fades across the face: neither flat grey nor blown out.
-    @Test(.enabled(if: MTLCreateSystemDefaultDevice() != nil), arguments: ["platinum-titanium", "forged-carbon", "bullion"])
+    @Test(.enabled(if: MTLCreateSystemDefaultDevice() != nil), arguments: ["platinum-titanium", "forged-carbon", "bullion", "nero-marble"])
     func lightingKeepsDetail(_ id: String) throws {
         let stage = CardStage()
         stage.show([try textures(id)], layout: .single)

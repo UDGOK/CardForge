@@ -126,10 +126,7 @@ struct PassView: View {
             Picker("Type", selection: event.kind) { ForEach(EventDetails.Kind.allCases, id: \.self) { Text($0.title).tag($0) } }
         }
         Section {
-            DatePicker("Starts", selection: event.start).onChange(of: show.event!.start) { old, new in
-                // Keep the length of the show when its start moves.
-                show.event!.end += new.timeIntervalSince(old)
-            }
+            DatePicker("Starts", selection: Binding { show.event!.start } set: { show.event!.move(to: $0) })
             DatePicker("Ends", selection: event.end, in: show.event!.start...)
             Picker("Time zone", selection: event.timeZone) { ForEach(TimeZone.knownTimeZoneIdentifiers, id: \.self) { Text($0.replacingOccurrences(of: "_", with: " ")).tag($0) } }
         } header: { Text("When") } footer: { Text("On the day, iPhone can suggest the ticket on the Lock Screen.") }
@@ -327,7 +324,7 @@ struct PassFace: View {
     private func field(_ f: WalletPass.Field, _ a: HorizontalAlignment) -> some View {
         VStack(alignment: a, spacing: 1) {
             Text(f.label.uppercased()).font(.system(size: 9, weight: .semibold)).opacity(0.8)
-            Text(f.value).font(.system(size: 13, weight: .medium)).lineLimit(1)
+            Text(f.value).font(.system(size: 13, weight: .medium)).lineLimit(1).minimumScaleFactor(0.75)
         }
     }
 }
