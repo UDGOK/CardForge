@@ -43,9 +43,9 @@ final class CardStage {
     let scene = SCNScene()
     let camera = SCNNode()
     private let pivot = SCNNode()
-    private let key = SCNNode()
+    let key = SCNNode()
     /// A small lamp near the card. Its highlight falls off across the face, which is what makes brushed metal read as metal.
-    private let lamp = SCNNode()
+    let lamp = SCNNode()
     private var cards: [SCNNode] = []
 
     private(set) var layout: StageLayout = .single

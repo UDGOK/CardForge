@@ -1,0 +1,11 @@
+name: Tune
+on: { push: { branches: [tune] } }
+jobs:
+  tune:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcodebuild test -project CardForge.xcodeproj -scheme CardForge -configuration Release -destination 'platform=macOS' ENABLE_TESTABILITY=YES ONLY_ACTIVE_ARCH=YES -only-testing:CardForgeTests/TuneTests -derivedDataPath build > t.log 2>&1 || tail -40 t.log
+          echo BEGINIMG; base64 -b 4000 -i /tmp/tune.jpg; echo ENDIMG
