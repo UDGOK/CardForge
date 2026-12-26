@@ -88,3 +88,36 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" CardForge.dmg CardForge-Artwork.zip --generate-notes
+
+  # Installs the finished disk image on older systems and opens the app.
+  older-macos:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: CardForge
+      - name: Install and open
+        run: |
+          hdiutil verify CardForge.dmg
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg" CardForge.dmg
+          ls -la "$RUNNER_TEMP/dmg"
+          mkdir -p "$RUNNER_TEMP/Applications"
+          ditto "$RUNNER_TEMP/dmg/CardForge.app" "$RUNNER_TEMP/Applications/CardForge.app"
+          hdiutil detach "$RUNNER_TEMP/dmg"
+          SHOTS="gallery studio studio-wallet editor device tickets" Tools/screenshots.sh "$RUNNER_TEMP/Applications/CardForge.app" "${{ matrix.os }}"
+      - name: Keep the screenshots
+        if: always() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ditto -c -k --norsrc --keepParent "${{ matrix.os }}" "Screenshots-${{ matrix.os }}.zip"
+          gh release upload preview "Screenshots-${{ matrix.os }}.zip" --clobber

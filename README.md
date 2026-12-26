@@ -4,7 +4,7 @@
 
 Design beautiful Wallet-style cards on your Mac. CardForge is a native, free and open-source app with 69 original designs, a layer editor, a 3D studio and support for signed Wallet passes.
 
-![All 69 designs](docs/library.jpg)
+![A brushed titanium card in the 3D Studio](docs/studio.jpg)
 
 ## What it can't do
 
@@ -15,6 +15,8 @@ What you can do is export the artwork, or put it on a Wallet pass that you issue
 ## Features
 
 **Design Gallery.** 69 designs in ten collections: noir, metals, gold, carbon, stone, light, motorsport, engraved, ceramic and future. The app draws each one from a description of its material, so it stays sharp at any size. The designs are original and carry no issuer's or carmaker's marks.
+
+![All 69 designs](docs/library.jpg)
 
 **Create Your Own.** Start from any design, a bare material or your own picture.
 - 20 materials, with controls for color, scale, relief, roughness and grain
@@ -28,9 +30,13 @@ What you can do is export the artwork, or put it on a Wallet pass that you issue
 
 **3D Studio.** Turn the card and watch light travel over real metal, relief and lacquer. View one card, a stack, or before and after. There is also an iPhone-style preview and a full-screen presentation. The previews are labeled as previews.
 
+![A stack of cards in the 3D Studio](docs/studio-stack.jpg)
+
 **Export.** PNG, HEIC, JPEG or TIFF at 1536 × 969, 3072 × 1938 or 3840 × 2423.
 
 **Wallet passes.** Make a signed pass for something you issue, such as a club membership. This needs a Pass Type ID certificate from a paid Apple Developer account. Nothing else in CardForge does. Card numbers are refused.
+
+![Making tickets for a made-up concert](docs/tickets.jpg)
 
 **Event tickets.** Issue tickets for your own concerts and shows, for general admission or from a guest list with seats.
 - Every ticket has its own unguessable code, as QR, PDF417, Aztec or Code 128

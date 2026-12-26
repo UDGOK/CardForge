@@ -38,7 +38,7 @@ struct StudioView: View {
         // A customised card compares with the design it began from.
         if case .project(let id) = app.studioItem.source, let origin = app.projects.first(where: { $0.id == id })?.origin,
            let d = Catalog.design(id: origin) { return CardItem(d) }
-        return app.library.first { $0.id == "library:white-ceramic" } ?? app.library[0]
+        return app.library.first { $0.id == "library:rosette-navy" } ?? app.library[0]
     }
 
     /// The chosen card in front, then its neighbours.

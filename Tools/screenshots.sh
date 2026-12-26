@@ -1,6 +1,7 @@
 #!/bin/bash
 # Opens each screen of a built app and captures its window.
 # Usage: Tools/screenshots.sh <CardForge.app> <output folder>
+# Set SHOTS to a list of names to take only those.
 # The terminal needs Screen Recording permission. Uses a separate home folder, so your own cards are untouched.
 set -uo pipefail
 app=$(cd "$1" && pwd) out=$2
@@ -13,6 +14,7 @@ swiftc -O "$here/window-id.swift" -o "$home/window-id"
 
 shot() { # name, seconds to wait, arguments…
   local name=$1 wait=$2; shift 2
+  case " ${SHOTS:-$name} " in *" $name "*) ;; *) return 0 ;; esac
   # `open` brings the app to the front, as a person would.
   open -n -a "$app" --env CFFIXED_USER_HOME="$home" --args -ApplePersistenceIgnoreState YES "$@"
   sleep "$wait"

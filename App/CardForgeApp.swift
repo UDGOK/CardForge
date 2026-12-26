@@ -8,6 +8,8 @@ struct CardForgeApp: App {
     @AppStorage("appearance") private var appearance = Appearance.dark
 
     init() {
+        // Before the first window: menus that already exist keep the label color they were created with.
+        NSApplication.shared.appearance = (UserDefaults.standard.string(forKey: "appearance").flatMap(Appearance.init) ?? .dark).native
         do { _app = State(initialValue: try AppModel()) } catch { _startupError = State(initialValue: error.localizedDescription) }
     }
 
