@@ -476,7 +476,7 @@ struct PassFace: View {
         return image.flatMap { CIContext().createCGImage($0, from: $0.extent) }
     }
 
-    /// Draws the ticket at 1072 × 1344.
+    /// Draws the ticket about 1072 × 1342 pixels.
     @MainActor static func picture(of ticket: WalletPass, on art: CGImage, item: CardItem) throws -> CGImage {
         let r = ImageRenderer(content: PassFace(item: item, pass: ticket, poster: art, isPicture: true))
         r.scale = 4

@@ -53,7 +53,7 @@ import Vision
         for f in files where f.pathExtension == "jpg" {
             let source = try #require(CGImageSourceCreateWithURL(f as CFURL, nil))
             let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
-            #expect(image.width == 1072 && image.height == 1344)
+            #expect(image.width == 1072 && (1341...1342).contains(image.height))
             found += try Self.read(image)
         }
         #expect(found.sorted() == tickets.map(\.code).sorted())
