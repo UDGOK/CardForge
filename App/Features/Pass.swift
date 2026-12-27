@@ -130,7 +130,7 @@ struct PassView: View {
             TextField("From", text: $linkName, prompt: Text("Your name or company"))
         } header: { Text("Link") } footer: {
             Text(!address.isEmpty && linkCard == nil ? "That isn't a web address yet. Try something like example.com/tickets."
-                 : "People scan the code on your card to open the link. You can also tap it on the back of the card. Everyone with the card sees the same link.")
+                 : "People scan the code on your card to open the link." + (signs ? " You can also tap it on the back of the card." : ""))
         }
         Section("Card") { LabeledContent("Design", value: item.name) }
     }
@@ -171,7 +171,7 @@ struct PassView: View {
             DatePicker("Starts", selection: Binding { show.event!.start } set: { show.event!.move(to: $0) })
             DatePicker("Ends", selection: event.end, in: show.event!.start...)
             Picker("Time zone", selection: event.timeZone) { ForEach(TimeZone.knownTimeZoneIdentifiers, id: \.self) { Text($0.replacingOccurrences(of: "_", with: " ")).tag($0) } }
-        } header: { Text("When") } footer: { Text("On the day, iPhone can suggest the ticket on the Lock Screen.") }
+        } header: { Text("When") } footer: { if signs { Text("On the day, iPhone can suggest the ticket on the Lock Screen.") } }
         .environment(\.timeZone, TimeZone(identifier: show.event!.timeZone) ?? .current)
         Section("Artwork") {
             LabeledContent(poster?.name ?? item.name) {
