@@ -67,6 +67,7 @@ See [INSTALL.md](INSTALL.md) and [BUILD.md](BUILD.md).
 | --- | --- |
 | `CardForgeCore/` | Swift package without Apple UI frameworks: material engine, design library, storage, pass format, device parsing |
 | `App/` | SwiftUI app: screens, SceneKit stage, import, export, signing, USB detection |
+| `site/` | Download page, published by Vercel. Holds its own copy of `CardForge.dmg`, so replace that file for a new version |
 | `AppTests/` | Tests for the app |
 | `Tools/` | Scripts for the disk image, icon and screenshots |
 

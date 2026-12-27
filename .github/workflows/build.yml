@@ -4,7 +4,7 @@ on:
     branches: [main]
     tags: ["v*"]
     # The download page is published by Vercel.
-    paths-ignore: ["site/**"]
+    paths-ignore: ["site/**", "vercel.json"]
   pull_request:
   workflow_dispatch:
 
