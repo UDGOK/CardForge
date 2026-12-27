@@ -295,9 +295,7 @@ struct PassView: View {
                         return try TicketBatch.write(tickets, for: pass, as: "jpg", named: "\(pass.event!.name) Tickets", in: parent) { n in
                             Task { @MainActor in done = max(done, n) }
                         } isCancelled: { flag.isCancelled } make: { ticket in
-                            // SwiftUI draws on the main thread only. The window stays usable between tickets.
-                            let image = try DispatchQueue.main.sync { try MainActor.assumeIsolated { try PassFace.picture(of: ticket, on: art, item: item) } }
-                            return try Exporter.encode(image, as: .jpeg)
+                            try PassFace.jpeg(of: ticket, on: art, item: item)
                         }
                     }
                     let images = try PassArtwork.images(for: source, isPoster: picture != nil, isEvent: true)
@@ -434,7 +432,8 @@ struct PassFace: View {
                         .accessibilityHidden(true)
                 }
                 if pass.event == nil || isPicture, let code = Self.code(pass) {
-                    Image(decorative: code, scale: 1).interpolation(.none).resizable().scaledToFit().frame(maxWidth: 160).frame(height: 80).padding(8)
+                    let k = min(160 / CGFloat(code.width), 80 / CGFloat(code.height)), size = CGSize(width: CGFloat(code.width) * k, height: CGFloat(code.height) * k)
+                    Image(decorative: code, scale: 1).interpolation(.none).resizable().frame(width: size.width, height: size.height).padding(8)
                         .background(.white, in: .rect(cornerRadius: 8)).frame(maxWidth: .infinity).padding(.bottom, 10)
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: pass.link != nil ? 1 : pass.event == nil ? 4 : 2), alignment: .leading, spacing: 8) {
@@ -484,6 +483,12 @@ struct PassFace: View {
         r.isOpaque = true
         guard let image = r.cgImage else { throw Exporter.Failure() }
         return image
+    }
+
+    /// Call this off the main thread. SwiftUI only draws on the main one, so the window stays usable between tickets.
+    nonisolated static func jpeg(of ticket: WalletPass, on art: CGImage, item: CardItem) throws -> Data {
+        let image = try DispatchQueue.main.sync { try MainActor.assumeIsolated { try picture(of: ticket, on: art, item: item) } }
+        return try Exporter.encode(image, as: .jpeg)
     }
 
     private func field(_ f: WalletPass.Field, _ a: HorizontalAlignment) -> some View {

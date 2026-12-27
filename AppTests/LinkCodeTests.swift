@@ -35,22 +35,26 @@ import Vision
 
     /// Without a certificate, tickets are pictures. Every one has to scan to its own code.
     @Test(arguments: WalletPass.BarcodeFormat.allCases.filter { $0 != .none })
-    @MainActor func ticketPicturesScan(_ format: WalletPass.BarcodeFormat) throws {
+    func ticketPicturesScan(_ format: WalletPass.BarcodeFormat) async throws {
         let s = try Scratch(), item = try #require(Catalog.designs.map(CardItem.init).first { $0.id == "library:neon-district" })
         let art = try PassArtwork.background(for: CardRenderer.render(item.design, width: 1536, rasterizer: PlatformRasterizer(assets: nil)).cgImage())
         let start = Date(timeIntervalSince1970: 1_805_504_400)
         let show = WalletPass(organization: "Night Owl", summary: "Ticket", barcodeFormat: format,
                               event: EventDetails(name: "The Long Way Home", venue: "Union Hall", start: start, end: start.addingTimeInterval(3600)))
         let tickets = Ticket.guests("Ana, C 12\nBen, C 13")
-        let folder = try TicketBatch.write(tickets, for: show, as: "jpg", named: "Show", in: s.url) {
-            try Exporter.encode(PassFace.picture(of: $0, on: art, item: item), as: .jpeg)
-        }
+        // The same path as the Make Tickets button.
+        let parent = s.url
+        let folder = try await Task.detached {
+            try TicketBatch.write(tickets, for: show, as: "jpg", named: "Show", in: parent) { try PassFace.jpeg(of: $0, on: art, item: item) }
+        }.value
         let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
         #expect(files.contains { $0.lastPathComponent == "Door List.csv" })
         var found: [String] = []
         for f in files where f.pathExtension == "jpg" {
             let source = try #require(CGImageSourceCreateWithURL(f as CFURL, nil))
-            found += try Self.read(#require(CGImageSourceCreateImageAtIndex(source, 0, nil)))
+            let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+            #expect(image.width == 1072 && image.height == 1344)
+            found += try Self.read(image)
         }
         #expect(found.sorted() == tickets.map(\.code).sorted())
     }
