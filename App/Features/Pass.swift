@@ -1,14 +1,21 @@
 import AppKit
+import CoreImage.CIFilterBuiltins
 import CardForgeCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Builds and signs passes the user issues: a membership card, or tickets for a show.
+/// Builds and signs passes the user issues: a card with a link, a membership card, or tickets for a show.
 struct PassView: View {
     enum Kind: String, CaseIterable, Identifiable {
-        case card, event
+        case link, card, event
         var id: String { rawValue }
-        var title: String { self == .card ? "Membership" : "Event Tickets" }
+        var title: String {
+            switch self {
+            case .link: "Link Card"
+            case .card: "Membership"
+            case .event: "Event Tickets"
+            }
+        }
     }
 
     struct Poster { var name: String; var image: CGImage }
@@ -16,7 +23,11 @@ struct PassView: View {
     var item: CardItem
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var app
-    @AppStorage("passKind") private var kind = Kind.card
+    @AppStorage("passKind") private var kind = Kind.link
+    @AppStorage("linkAddress") private var address = ""
+    @AppStorage("linkTitle") private var linkTitle = ""
+    @AppStorage("linkName") private var linkName = ""
+    @State private var linkSerial = UUID().uuidString
     @AppStorage("lastEventPass") private var remembered = Data()
     @State private var card = WalletPass(organization: "", summary: "", fields: [.init(label: "Member", value: "")])
     @State private var show = PassView.newShow()
@@ -36,7 +47,14 @@ struct PassView: View {
     static let accountURL = URL(string: "https://developer.apple.com/account/resources/identifiers/list/passTypeId")!
     static let authorityURL = URL(string: "https://www.apple.com/certificateauthority/")!
 
-    private var pass: WalletPass { kind == .card ? card : show }
+    private var linkCard: WalletPass? { try? .linkCard(to: address, title: linkTitle, name: linkName, serial: linkSerial) }
+    private var pass: WalletPass {
+        switch kind {
+        case .link: linkCard ?? WalletPass(organization: linkName, summary: "", logoText: linkName, serial: linkSerial)
+        case .card: card
+        case .event: show
+        }
+    }
 
     /// Next Saturday, 8 to 11 PM.
     private static func newShow() -> WalletPass {
@@ -49,7 +67,7 @@ struct PassView: View {
 
     /// The first ticket, as a sample for the preview.
     private var sample: WalletPass {
-        guard kind == .event else { return card }
+        guard kind == .event else { return pass }
         return show.ticket((hasGuestList ? tickets.first : nil) ?? Ticket(number: 1, code: "SAMPLE"))
     }
 
@@ -60,10 +78,14 @@ struct PassView: View {
             HStack(alignment: .top, spacing: 28) {
                 VStack(spacing: 12) {
                     PassFace(item: item, pass: sample, poster: kind == .event ? poster?.image : nil)
-                    Text("Approximate appearance on iOS 27.\n\(kind == .card ? "Earlier versions show a store card." : "Earlier versions show a classic event ticket.")").font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text("Approximate appearance on iOS 27.\n\(kind == .event ? "Earlier versions show a classic event ticket." : "Earlier versions show a store card.")").font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
                 Form {
-                    if kind == .card { cardSections } else { eventSections }
+                    switch kind {
+                    case .link: linkSections
+                    case .card: cardSections
+                    case .event: eventSections
+                    }
                     Section("Signing") { signing }
                 }
                 .formStyle(.grouped).scrollContentBackground(.hidden)
@@ -91,6 +113,18 @@ struct PassView: View {
                 file = nil; error = nil
             } catch { self.error = error.localizedDescription }
         }
+    }
+
+    @ViewBuilder private var linkSections: some View {
+        Section {
+            TextField("Link", text: $address, prompt: Text("example.com/tickets"))
+            TextField("Title", text: $linkTitle, prompt: Text("Get tickets"))
+            TextField("From", text: $linkName, prompt: Text("Your name or company"))
+        } header: { Text("Link") } footer: {
+            Text(!address.isEmpty && linkCard == nil ? "That isn't a web address yet. Try something like example.com/tickets."
+                 : "People scan the code on your card to open the link. You can also tap it on the back of the card. Everyone with the card sees the same link.")
+        }
+        Section("Card") { LabeledContent("Design", value: item.name) }
     }
 
     @ViewBuilder private var cardSections: some View {
@@ -181,7 +215,7 @@ struct PassView: View {
                 Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red).font(.callout).lineLimit(3)
                 if error.contains("WWDR") { Link("Get Certificate", destination: Self.authorityURL) }
             } else if file != nil {
-                Label(kind == .card ? "Pass signed. Send it to your iPhone, then tap Add there." : "\(done) tickets signed. Email each guest their file. They tap it on iPhone to add it.", systemImage: "checkmark.seal").font(.callout)
+                Label(kind != .event ? "Card signed. Add it from this Mac, or send it to your iPhone and tap Add there." : "\(done) tickets signed. Email each guest their file. They tap it on iPhone to add it.", systemImage: "checkmark.seal").font(.callout)
             } else if batch != nil {
                 ProgressView(value: Double(done), total: Double(max(ticketCount, 1))).frame(width: 160)
                 Text("\(done) of \(ticketCount)").monospacedDigit().foregroundStyle(.secondary)
@@ -191,11 +225,14 @@ struct PassView: View {
             Button(file == nil ? "Cancel" : "Done") { dismiss() }.keyboardShortcut(.cancelAction)
             if let file {
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
-                if kind == .card { Button("AirDrop…") { airDrop(file) }.keyboardShortcut(.defaultAction) }
+                if kind != .event {
+                    Button("AirDrop…") { airDrop(file) }
+                    Button("Add to Wallet…") { addToWallet(file) }.keyboardShortcut(.defaultAction)
+                }
             } else if kind == .event {
                 Button("Make \(ticketCount) Tickets…", action: makeTickets).keyboardShortcut(.defaultAction).disabled(signers.isEmpty || batch != nil || ticketCount < 1)
             } else {
-                Button("Sign Pass…", action: sign).keyboardShortcut(.defaultAction).disabled(signers.isEmpty || isWorking)
+                Button("Make Card…", action: sign).keyboardShortcut(.defaultAction).disabled(signers.isEmpty || isWorking || (kind == .link && linkCard == nil))
             }
         }
     }
@@ -261,6 +298,14 @@ struct PassView: View {
         }
     }
 
+    /// Opens the pass in macOS's own viewer. Its Add button saves the pass to Wallet through iCloud.
+    private func addToWallet(_ url: URL) {
+        guard NSWorkspace.shared.urlForApplication(toOpen: url) != nil, NSWorkspace.shared.open(url) else {
+            error = "This Mac can't open Wallet passes. Email the card to yourself and open it on your iPhone."
+            return
+        }
+    }
+
     private func airDrop(_ url: URL) {
         guard let service = NSSharingService(named: .sendViaAirDrop), service.canPerform(withItems: [url]) else {
             error = "AirDrop isn't available on this Mac right now. Email the pass to yourself instead."
@@ -277,6 +322,7 @@ struct PassFace: View {
 
     /// Header first, then the details along the bottom.
     private var shown: [WalletPass.Field] {
+        if pass.link != nil { return [.init(label: "", value: ""), .init(label: "Link", value: pass.linkTitle ?? "")] }
         guard let e = pass.event else { return Array(pass.fields.prefix(5)) }
         var day = Date.FormatStyle.dateTime.month(.abbreviated).day().year(), time = Date.FormatStyle.dateTime.hour().minute()
         let zone = TimeZone(identifier: e.timeZone) ?? .current
@@ -309,7 +355,11 @@ struct PassFace: View {
                         .background(.white, in: .rect(cornerRadius: 8)).frame(maxWidth: .infinity).padding(.bottom, 10)
                         .accessibilityHidden(true)
                 }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: pass.event == nil ? 4 : 2), alignment: .leading, spacing: 8) {
+                if let link = pass.link, let code = Self.code(for: link) {
+                    Image(decorative: code, scale: 1).interpolation(.none).resizable().frame(width: 80, height: 80).padding(8)
+                        .background(.white, in: .rect(cornerRadius: 8)).frame(maxWidth: .infinity).padding(.bottom, 10)
+                }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: pass.link != nil ? 1 : pass.event == nil ? 4 : 2), alignment: .leading, spacing: 8) {
                     ForEach(shown.dropFirst()) { field($0, .leading) }
                 }
             }
@@ -319,6 +369,15 @@ struct PassFace: View {
         .clipShape(.rect(cornerRadius: 14, style: .continuous))
         .shadow(color: .black.opacity(0.4), radius: 16, y: 10)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The real code, so it can be tried from the screen.
+    static func code(for link: URL) -> CGImage? {
+        let f = CIFilter.qrCodeGenerator()
+        f.message = Data(link.absoluteString.utf8)
+        f.correctionLevel = "M"
+        guard let out = f.outputImage else { return nil }
+        return CIContext().createCGImage(out, from: out.extent)
     }
 
     private func field(_ f: WalletPass.Field, _ a: HorizontalAlignment) -> some View {

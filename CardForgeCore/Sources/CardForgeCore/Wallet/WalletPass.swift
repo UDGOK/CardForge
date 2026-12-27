@@ -48,6 +48,9 @@ public struct WalletPass: Codable, Hashable, Sendable {
     /// Set for event tickets.
     public var event: EventDetails?
     public internal(set) var ticket: Ticket?
+    /// Set for link cards.
+    public internal(set) var link: URL?
+    public internal(set) var linkTitle: String?
 
     public init(
         organization: String, summary: String, logoText: String = "", serial: String = UUID().uuidString, fields: [Field] = [],
@@ -71,6 +74,7 @@ public struct WalletPass: Codable, Hashable, Sendable {
         case missingOrganization, missingDescription, missingSerial, missingBarcodeMessage
         case looksLikePaymentCard
         case missingEventName, missingVenue, endsBeforeStart
+        case badLink
         case badIdentifier(String)
         case missingImage(String)
 
@@ -84,6 +88,7 @@ public struct WalletPass: Codable, Hashable, Sendable {
             case .missingEventName: "Enter the name of the event."
             case .missingVenue: "Enter the venue."
             case .endsBeforeStart: "The event ends before it starts."
+            case .badLink: "Enter a web address, such as example.com/tickets."
             case .badIdentifier(let id): "“\(id)” isn't a pass type identifier. It should begin with “pass.”"
             case .missingImage(let name): "The pass is missing \(name)."
             }
@@ -103,7 +108,7 @@ public struct WalletPass: Codable, Hashable, Sendable {
             if e.end <= e.start { out.append(.endsBeforeStart) }
         }
         let texts = fields.flatMap { [$0.label, $0.value] } + [barcodeMessage, logoText, summary, organization]
-            + [event?.name, event?.venue, event?.performers, ticket?.holder, ticket?.seat].compactMap { $0 }
+            + [event?.name, event?.venue, event?.performers, ticket?.holder, ticket?.seat, linkTitle].compactMap { $0 }
         if texts.contains(where: PaymentGuard.containsCardNumber) { out.append(.looksLikePaymentCard) }
         return out
     }
@@ -135,6 +140,8 @@ public struct WalletPass: Codable, Hashable, Sendable {
         ]
         if let event {
             addEvent(event, to: &root)
+        } else if let link {
+            addLink(link, to: &root)
         } else {
             root["posterGeneric"] = poster
             root["storeCard"] = store
