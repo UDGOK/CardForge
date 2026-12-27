@@ -15,7 +15,8 @@ stamp=$(printf %x "$(date +%s)")
 # 0081: downloaded, not yet allowed. 00c1: allowed by the person using the Mac.
 for state in 0081 00c1; do
   xattr -r -w com.apple.quarantine "$state;$stamp;Safari;" "$app"
-  open -n -a "$app"; echo "$state: open returned $?"
+  # For a blocked app, `open` waits until someone closes the warning.
+  open -n -a "$app" & opener=$!
   for i in $(seq 1 30); do
     pid=$(pgrep -nx CardForge) && "$tool" "$pid" >/dev/null 2>&1 && break
     sleep 1
@@ -28,6 +29,8 @@ for state in 0081 00c1; do
     [ -n "$pid" ] && sample "$pid" 2 -file "$out/first-open-$state.txt" >/dev/null 2>&1
   fi
   [ -n "$pid" ] && kill "$pid"
+  kill "$opener" 2>/dev/null
+  pkill -x CoreServicesUIAgent # closes the warning
   sleep 2
 done
 xattr -r -d com.apple.quarantine "$app"
