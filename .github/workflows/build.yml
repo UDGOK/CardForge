@@ -4,7 +4,7 @@ on:
     branches: [main]
     tags: ["v*"]
     # The download page is published by Vercel.
-    paths-ignore: ["site/**", "vercel.json"]
+    paths-ignore: ["site/**", "vercel.json", "**.md", "docs/**"]
   pull_request:
   workflow_dispatch:
 
@@ -20,7 +20,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-26-intel]
+        # Mac time on GitHub costs ten times as much as Linux, so only releases and manual runs check every system.
+        os: ${{ fromJSON((startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && '["macos-26","macos-26-intel"]' || '["macos-26"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -97,6 +98,7 @@ jobs:
   # Installs the finished disk image and opens the app. GitHub has no macOS 14 machines any more.
   install:
     needs: package
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
