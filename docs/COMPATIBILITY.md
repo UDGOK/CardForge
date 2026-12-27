@@ -42,6 +42,7 @@ The tests run on macOS 26, on Apple silicon and on Intel. On macOS 15, an automa
 | Artwork engine, library, storage, undo | Yes | |
 | Import, export, 3D rendering | Yes, on a Mac | |
 | Pass file and signature | Yes, with a test certificate, checked by `openssl` | Adding a pass signed by an Apple certificate to Wallet |
+| Link cards | Web address checks, the code's contents, the link on the back | Adding one to Wallet, from a Mac or an iPhone |
 | Event tickets | Content, unique codes, door list and signature | Adding one to Wallet and scanning it at a door |
 | Poster style on iOS 27 | Structure only | How it looks on an iPhone |
 | Sending a pass | No | AirDrop to an iPhone. Apple's guidelines mention email and the web, so email is the fallback |

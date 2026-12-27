@@ -24,6 +24,12 @@ This part needs a paid Apple Developer account.
 3. If CardForge says Apple's intermediate certificate is missing, download the WWDR certificate from [Apple's certificate authority page](https://www.apple.com/certificateauthority/) and open it.
 4. Choose Make Pass or Tickets on any card.
 
+### A card with a link
+
+1. Choose Link Card, then paste the link. Add a title and your name if you like.
+2. Click Make Card and choose where to save it.
+3. Click Add to Wallet, then Add. Your Mac and iPhone need to use the same iCloud account. You can also use AirDrop, or email the card to yourself.
+
 ### Tickets for a show
 
 1. Choose Event Tickets, then fill in the event, venue and times.

@@ -36,6 +36,11 @@ What you can do is export the artwork, or put it on a Wallet pass that you issue
 
 **Wallet passes.** Make a signed pass for something you issue, such as a club membership. This needs a Pass Type ID certificate from a paid Apple Developer account. Nothing else in CardForge does. Card numbers are refused.
 
+**Link cards.** Paste a web address, pick a design, and make a Wallet card with a code that opens the link when someone scans it.
+- The link is also on the back of the card, where you can tap it
+- Add the card from your Mac, or send it to an iPhone
+- Link cards need the same Apple certificate as other passes
+
 ![Making tickets for a made-up concert](docs/tickets.jpg)
 
 **Event tickets.** Issue tickets for your own concerts and shows, for general admission or from a guest list with seats.
