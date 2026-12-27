@@ -7,6 +7,7 @@
 | Design, 3D preview, export | Yes | | |
 | Show connected iPhone | USB, macOS 14+ | Yes | Yes |
 | Model and iOS version | Needs Xcode or `ideviceinfo` | Yes | Yes |
+| Pass made in Wallet, with your design behind it | CardForge sends the picture, you add it by hand | Create a Pass | No |
 | Pass you issue, full artwork | Needs Apple certificate | `posterGeneric` style | No |
 | Pass you issue, artwork as a banner | Needs Apple certificate | | `storeCard` style |
 | Event ticket, full artwork | Needs Apple certificate | `posterGeneric` style | No |
@@ -23,7 +24,7 @@ Projects such as AirCard change it with a security exploit. Its own documentatio
 
 CardForge writes one file for both kinds of pass. iOS 27 uses the [poster style](https://developer.apple.com/documentation/walletpasses/creating-a-poster-generic-pass), where the design fills the pass. Earlier versions use the [store card](https://developer.apple.com/documentation/walletpasses/creating-a-store-card-pass), where it's a banner. Poster artwork is upright, so the design is turned on its side and trimmed evenly.
 
-Wallet only opens passes signed with an Apple-issued Pass Type ID certificate.
+Wallet only opens pass files signed with an Apple-issued Pass Type ID certificate. Passes made on the iPhone with [Create a Pass](https://support.apple.com/guide/iphone/create-passes-el8l5r9jnhyv/ios) don't need one. Apple has no way for a Mac app to start that for you, so the last steps are done by hand.
 
 ## Event tickets
 
@@ -42,7 +43,8 @@ The tests run on macOS 26, on Apple silicon and on Intel. On macOS 15, an automa
 | Artwork engine, library, storage, undo | Yes | |
 | Import, export, 3D rendering | Yes, on a Mac | |
 | Pass file and signature | Yes, with a test certificate, checked by `openssl` | Adding a pass signed by an Apple certificate to Wallet |
-| Link cards | Web address checks, the code's contents, the link on the back | Adding one to Wallet, from a Mac or an iPhone |
+| Link cards | Web address checks, scanning the code, the link on the back | Adding one to Wallet, by hand or as a file |
+| Ticket pictures | Every code scans back from the saved picture | Scanning one at a door |
 | Event tickets | Content, unique codes, door list and signature | Adding one to Wallet and scanning it at a door |
 | Poster style on iOS 27 | Structure only | How it looks on an iPhone |
 | Sending a pass | No | AirDrop to an iPhone. Apple's guidelines mention email and the web, so email is the fallback |

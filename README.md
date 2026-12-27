@@ -10,7 +10,7 @@ Design beautiful Wallet-style cards on your Mac. CardForge is a native, free and
 
 **CardForge does not change the artwork of credit, debit or transit cards in Apple Wallet.** Apple offers no public way for an app to do that. Tools that do it rely on security exploits that alter protected files on the iPhone, and Apple closes those holes. CardForge doesn't use them.
 
-What you can do is export the artwork, or put it on a Wallet pass that you issue yourself. [Compatibility](docs/COMPATIBILITY.md) has the details.
+What you can do is export the artwork, or put it on a Wallet pass of your own. [Compatibility](docs/COMPATIBILITY.md) has the details.
 
 ## Features
 
@@ -34,12 +34,10 @@ What you can do is export the artwork, or put it on a Wallet pass that you issue
 
 **Export.** PNG, HEIC, JPEG or TIFF at 1536 × 969, 3072 × 1938 or 3840 × 2423.
 
-**Wallet passes.** Make a signed pass for something you issue, such as a club membership. This needs a Pass Type ID certificate from a paid Apple Developer account. Nothing else in CardForge does. Card numbers are refused.
+**Wallet passes.** CardForge sends your design to your iPhone, then you add it with [Create a Pass](https://support.apple.com/guide/iphone/create-passes-el8l5r9jnhyv/ios), which is part of Wallet in iOS 27. It's free and needs no developer account. If you have a Pass Type ID certificate, CardForge can sign finished pass files instead. Card numbers are refused.
 
 **Link cards.** Paste a web address, pick a design, and make a Wallet card with a code that opens the link when someone scans it.
-- The link is also on the back of the card, where you can tap it
-- Add the card from your Mac, or send it to an iPhone
-- Link cards need the same Apple certificate as other passes
+- With a certificate, the link is also on the back of the card, where you can tap it
 
 ![Making tickets for a made-up concert](docs/tickets.jpg)
 
@@ -47,7 +45,7 @@ What you can do is export the artwork, or put it on a Wallet pass that you issue
 - Every ticket has its own unguessable code, as QR, PDF417, Aztec or Code 128
 - Use a card design or your own poster as the artwork
 - CardForge saves one file per ticket, plus a door list of every code as a spreadsheet
-- Tickets need the same Apple certificate as other passes
+- Tickets are saved as pictures. With an Apple certificate, they're Wallet pass files
 - CardForge doesn't sell, send or scan tickets. A copied ticket carries the same code, so mark codes off at the door
 
 **Connected Device.** Shows an iPhone connected by USB, using macOS's own device registry. Model and iOS version come from Apple's `devicectl` (part of Xcode) or `ideviceinfo` if you have either. CardForge only reads from the phone.

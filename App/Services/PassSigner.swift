@@ -105,6 +105,12 @@ enum PassArtwork {
         return out
     }
 
+    /// The picture behind an upright pass, at 3x.
+    static func background(for artwork: CGImage, isPoster: Bool = false) throws -> CGImage {
+        let size = PassPackager.ImageRole.artwork.points
+        return try Exporter.cropped(isPoster ? artwork : upright(artwork), to: CGSize(width: size.width * 3, height: size.height * 3))
+    }
+
     static func upright(_ image: CGImage) throws -> CGImage {
         guard let ctx = CGContext(data: nil, width: image.height, height: image.width, bitsPerComponent: 8, bytesPerRow: 0, space: .srgb,
                                   bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { throw Exporter.Failure() }

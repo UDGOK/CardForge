@@ -38,7 +38,7 @@ shot mycards 7 -screen myCards || failed=1
 shot favorites 7 -screen favorites || failed=1
 shot device 9 -screen device || failed=1
 shot settings 7 -screen settings || failed=1
-shot link 7 -screen studio -design lapis -sheet pass -passKind link -linkAddress example.com/tickets -linkTitle "Get tickets" -linkName "Night Owl" || failed=1
+shot link 9 -screen studio -design lapis -sheet pass -passKind link -linkAddress example.com/tickets -linkTitle "Get tickets" -linkName "Night Owl" || failed=1
 shot pass 7 -screen studio -design black-gold -sheet pass -passKind card || failed=1
 # A made-up show, so the ticket has something on it. Dates count seconds from 2001.
 show=$(printf '%s' '{"organization":"Night Owl Presents","summary":"","logoText":"","serial":"1","fields":[],"barcodeFormat":"PKBarcodeFormatQR","barcodeMessage":"","foreground":{"r":1,"g":1,"b":1},"background":{"r":0,"g":0,"b":0},"event":{"id":"5B1E9E0A-3D0C-4C43-9A0B-6E1B0F1C2D3E","name":"The Long Way Home","kind":"PKEventTypeLivePerformance","performers":"Mara Vale, Low Tide","venue":"Union Hall","start":827197200,"end":827208000,"timeZone":"America/Chicago"}}' | xxd -p | tr -d '\n')

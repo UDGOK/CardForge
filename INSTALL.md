@@ -15,29 +15,30 @@ A USB cable is enough for CardForge to see the phone. For the details, install o
 
 Then unlock the iPhone and tap Trust.
 
-## Making Wallet passes
+## Adding a card to Wallet
 
-This part needs a paid Apple Developer account.
+This is free and needs an iPhone with iOS 27 or later.
+
+1. Choose Make Pass or Tickets on any card, then Link Card or Membership.
+2. Click Send to iPhone and accept the picture.
+3. In Wallet, tap the Add button, then Create a Pass. Point the camera at the code CardForge shows, or choose Create Pass Manually.
+4. Tap Edit Pass, then the paint palette, and choose your picture as the background.
+
+Apple's guide: [Create passes in Wallet on iPhone](https://support.apple.com/guide/iphone/create-passes-el8l5r9jnhyv/ios).
+
+## Tickets for a show
+
+1. Choose Event Tickets, then fill in the event, venue and times.
+2. Enter a number of tickets, or paste a guest list with one `Name, Seat` per line.
+3. Click Make Tickets and pick a folder. CardForge makes a new folder with a picture per ticket and `Door List.csv`.
+4. Send each guest their own picture.
+5. Before selling tickets, scan one with the scanner you'll use at the door.
+
+## Signing passes (optional)
+
+With a paid Apple Developer account, CardForge can make finished `.pkpass` files that open straight in Wallet.
 
 1. In your developer account, create a Pass Type ID and a certificate for it.
 2. Download the certificate and open it, so it's added to your keychain next to its private key.
 3. If CardForge says Apple's intermediate certificate is missing, download the WWDR certificate from [Apple's certificate authority page](https://www.apple.com/certificateauthority/) and open it.
-4. Choose Make Pass or Tickets on any card.
-
-### A card with a link
-
-1. Choose Link Card, then paste the link. Add a title and your name if you like.
-2. Click Make Card and choose where to save it.
-3. Click Add to Wallet, then Add. Your Mac and iPhone need to use the same iCloud account. You can also use AirDrop, or email the card to yourself.
-
-### Tickets for a show
-
-1. Choose Event Tickets, then fill in the event, venue and times.
-2. Enter a number of tickets, or paste a guest list with one `Name, Seat` per line.
-3. Click Make Tickets and pick a folder. CardForge makes a new folder with a `.pkpass` file per ticket and `Door List.csv`.
-4. Send each guest their own file by email. They tap it on iPhone to add it.
-5. Before selling tickets, add one to your own iPhone and scan it with the scanner you'll use at the door.
-
-## Uninstalling
-
-Drag CardForge to the Trash. Your cards are in `~/Library/Application Support/CardForge`.
+4. Open Make Pass or Tickets again. A Signing section appears, and tickets are saved as pass files.

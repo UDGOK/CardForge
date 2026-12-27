@@ -1,15 +1,57 @@
-import CoreImage
+import CardForgeCore
+import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
+import Vision
 @testable import CardForge
 
+/// Reads codes back with Vision, the way a phone or a door scanner would.
 @Suite struct LinkCodeTests {
-    @Test @MainActor func previewCodeScansToTheLink() throws {
-        let link = try #require(URL(string: "https://example.com/tickets?a=1&b=2"))
-        let code = try #require(PassFace.code(for: link))
-        let big = CIImage(cgImage: code).samplingNearest().transformed(by: .init(scaleX: 10, y: 10))
-        let detector = try #require(CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: nil))
-        let found = detector.features(in: big).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
-        #expect(found == [link.absoluteString])
+    static func read(_ image: CGImage) throws -> [String] {
+        let request = VNDetectBarcodesRequest()
+        try VNImageRequestHandler(cgImage: image).perform([request])
+        return (request.results ?? []).compactMap(\.payloadStringValue)
+    }
+
+    static func enlarged(_ code: CGImage) throws -> CGImage {
+        let k = 8, w = code.width * k, h = code.height * k
+        let ctx = try #require(CGContext(data: nil, width: w + 80, height: h + 80, bitsPerComponent: 8, bytesPerRow: 0, space: .srgb, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        ctx.setFillColor(.white)
+        ctx.fill(CGRect(x: 0, y: 0, width: w + 80, height: h + 80))
+        ctx.interpolationQuality = .none
+        ctx.draw(code, in: CGRect(x: 40, y: 40, width: w, height: h))
+        return try #require(ctx.makeImage())
+    }
+
+    @Test @MainActor func linkCodeScansToTheLink() throws {
+        let pass = try WalletPass.linkCard(to: "example.com/tickets?a=1&b=2", title: "", name: "")
+        #expect(try Self.read(Self.enlarged(#require(PassFace.code(pass)))) == ["https://example.com/tickets?a=1&b=2"])
+    }
+
+    @Test @MainActor func cardNumbersNeverBecomeCodes() {
+        #expect(PassFace.code(WalletPass(organization: "A", summary: "B", barcodeFormat: .qr, barcodeMessage: "4242 4242 4242 4242")) == nil)
+    }
+
+    /// Without a certificate, tickets are pictures. Every one has to scan to its own code.
+    @Test(arguments: WalletPass.BarcodeFormat.allCases.filter { $0 != .none })
+    @MainActor func ticketPicturesScan(_ format: WalletPass.BarcodeFormat) throws {
+        let s = try Scratch(), item = try #require(Catalog.designs.map(CardItem.init).first { $0.id == "library:neon-district" })
+        let art = try PassArtwork.background(for: CardRenderer.render(item.design, width: 1536, rasterizer: PlatformRasterizer(assets: nil)).cgImage())
+        let start = Date(timeIntervalSince1970: 1_805_504_400)
+        let show = WalletPass(organization: "Night Owl", summary: "Ticket", barcodeFormat: format,
+                              event: EventDetails(name: "The Long Way Home", venue: "Union Hall", start: start, end: start.addingTimeInterval(3600)))
+        let tickets = Ticket.guests("Ana, C 12\nBen, C 13")
+        let folder = try TicketBatch.write(tickets, for: show, as: "jpg", named: "Show", in: s.url) {
+            try Exporter.encode(PassFace.picture(of: $0, on: art, item: item), as: .jpeg)
+        }
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        #expect(files.contains { $0.lastPathComponent == "Door List.csv" })
+        var found: [String] = []
+        for f in files where f.pathExtension == "jpg" {
+            let source = try #require(CGImageSourceCreateWithURL(f as CFURL, nil))
+            found += try Self.read(#require(CGImageSourceCreateImageAtIndex(source, 0, nil)))
+        }
+        #expect(found.sorted() == tickets.map(\.code).sorted())
     }
 }

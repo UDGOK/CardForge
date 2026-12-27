@@ -165,11 +165,21 @@ extension WalletPass {
     }
 }
 
-/// Signs one pass file per ticket and writes them, with the door list, to a new folder.
+/// Writes one file per ticket, with the door list, to a new folder.
 public enum TicketBatch {
     public static func write(
         _ tickets: [Ticket], for pass: WalletPass, images: [String: Data], signer: any PassSigning, named name: String, in parent: URL,
         progress: (Int) -> Void = { _ in }, isCancelled: () -> Bool = { false }
+    ) throws -> URL {
+        try write(tickets, for: pass, as: "pkpass", named: name, in: parent, progress: progress, isCancelled: isCancelled) {
+            try PassPackager.package($0, images: images, signer: signer)
+        }
+    }
+
+    /// Writes whatever `make` returns for each ticket, such as a picture.
+    public static func write(
+        _ tickets: [Ticket], for pass: WalletPass, as type: String, named name: String, in parent: URL,
+        progress: (Int) -> Void = { _ in }, isCancelled: () -> Bool = { false }, make: (WalletPass) throws -> Data
     ) throws -> URL {
         // Check every ticket before writing any.
         for t in tickets { if let p = pass.ticket(t).problems().first { throw p } }
@@ -184,7 +194,8 @@ public enum TicketBatch {
         do {
             for (i, t) in tickets.enumerated() {
                 if isCancelled() { throw CancellationError() }
-                try PassPackager.package(pass.ticket(t), images: images, signer: signer).write(to: folder.appendingPathComponent(t.fileName), options: .atomic)
+                let file = folder.appendingPathComponent(t.fileName).deletingPathExtension().appendingPathExtension(type)
+                try make(pass.ticket(t)).write(to: file, options: .atomic)
                 progress(i + 1)
             }
             try Data(("\u{FEFF}" + Ticket.doorList(tickets)).utf8).write(to: folder.appendingPathComponent("Door List.csv"), options: .atomic)

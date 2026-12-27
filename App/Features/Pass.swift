@@ -40,13 +40,15 @@ struct PassView: View {
     @State private var batch: CancelFlag?
     @State private var signers: [KeychainPassSigner] = []
     @State private var signer = 0
+    @AppStorage("signsPasses") private var prefersSigning = true
     @State private var file: URL?
     @State private var error: String?
     @State private var isWorking = false
+    @State private var madePictures = false
 
-    static let accountURL = URL(string: "https://developer.apple.com/account/resources/identifiers/list/passTypeId")!
     static let authorityURL = URL(string: "https://www.apple.com/certificateauthority/")!
 
+    private var signs: Bool { prefersSigning && !signers.isEmpty }
     private var linkCard: WalletPass? { try? .linkCard(to: address, title: linkTitle, name: linkName, serial: linkSerial) }
     private var pass: WalletPass {
         switch kind {
@@ -71,6 +73,11 @@ struct PassView: View {
         return show.ticket((hasGuestList ? tickets.first : nil) ?? Ticket(number: 1, code: "SAMPLE"))
     }
 
+    private var caption: String {
+        if signs { return "Approximate appearance on iOS 27.\n\(kind == .event ? "Earlier versions show a classic event ticket." : "Earlier versions show a store card.")" }
+        return kind == .event ? "Each guest gets a picture like this,\nwith their own code." : "Preview only."
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             Picker("Kind of pass", selection: $kind) { ForEach(Kind.allCases) { Text($0.title).tag($0) } }
@@ -78,7 +85,7 @@ struct PassView: View {
             HStack(alignment: .top, spacing: 28) {
                 VStack(spacing: 12) {
                     PassFace(item: item, pass: sample, poster: kind == .event ? poster?.image : nil)
-                    Text("Approximate appearance on iOS 27.\n\(kind == .event ? "Earlier versions show a classic event ticket." : "Earlier versions show a store card.")").font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text(caption).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
                 Form {
                     switch kind {
@@ -86,7 +93,8 @@ struct PassView: View {
                     case .card: cardSections
                     case .event: eventSections
                     }
-                    Section("Signing") { signing }
+                    if kind != .event && !signs { walletSteps }
+                    if !signers.isEmpty { signing }
                 }
                 .formStyle(.grouped).scrollContentBackground(.hidden)
             }
@@ -188,24 +196,42 @@ struct PassView: View {
         }
         Section {
             Picker("Code", selection: $show.barcodeFormat) { ForEach(WalletPass.BarcodeFormat.allCases.filter { $0 != .none }, id: \.self) { Text($0.title).tag($0) } }
-        } footer: { Text("You also get a door list of every code. CardForge doesn't scan tickets, so check them against that list with a scanner app, and mark each one off. A copied ticket has the same code.") }
+        } footer: { Text((signs ? "" : "Tickets are saved as pictures. Guests can show theirs at the door, or make a Wallet pass from it with iOS 27. ") + "You also get a door list of every code. CardForge doesn't scan tickets, so check them against that list with a scanner app, and mark each one off. A copied ticket has the same code.") }
     }
 
+    /// Only for people who already have a certificate. Everyone else gets the steps for making the card in Wallet.
     @ViewBuilder private var signing: some View {
-        if signers.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("No Pass Type ID certificate found").font(.headline)
-                Text("Wallet only opens passes signed with a certificate from Apple, which comes with a paid Apple Developer account. If you have one, create a Pass Type ID certificate, open it so it's added to your keychain, then check again. Designing and exporting never need this.")
-                    .font(.callout).foregroundStyle(.secondary)
-                HStack {
-                    Link("Open Apple Developer", destination: Self.accountURL)
-                    Button("Check Again") { signers = KeychainPassSigner.available() }
-                }
+        Section("Signing") {
+            Toggle("Sign with my Apple certificate", isOn: $prefersSigning)
+            if signs {
+                Picker("Certificate", selection: $signer) { ForEach(signers.indices, id: \.self) { Text(signers[$0].identity.passType).tag($0) } }
+                LabeledContent("Team", value: signers[signer].identity.team)
+                if let d = signers[signer].identity.expires { LabeledContent("Expires", value: d.formatted(date: .abbreviated, time: .omitted)) }
             }
-        } else {
-            Picker("Certificate", selection: $signer) { ForEach(signers.indices, id: \.self) { Text(signers[$0].identity.passType).tag($0) } }
-            LabeledContent("Team", value: signers[signer].identity.team)
-            if let d = signers[signer].identity.expires { LabeledContent("Expires", value: d.formatted(date: .abbreviated, time: .omitted)) }
+        }
+    }
+
+    @ViewBuilder private var walletSteps: some View {
+        Section {
+            step(1, "Click Send to iPhone and accept the picture there. It's saved in Photos.")
+            if let code = PassFace.code(pass) {
+                step(2, "In Wallet, tap the Add button, then Create a Pass. Point the camera at this code.")
+                Image(decorative: code, scale: 1).interpolation(.none).resizable().scaledToFit().frame(width: 150, height: 150).padding(12)
+                    .background(.white, in: .rect(cornerRadius: 10)).frame(maxWidth: .infinity).accessibilityLabel("Code to scan")
+                Text("If your iPhone doesn't offer the camera, choose Create Pass Manually.").font(.callout).foregroundStyle(.secondary)
+            } else {
+                step(2, "In Wallet, tap the Add button, then Create a Pass, then Create Pass Manually. Pick a template and fill in the details.")
+            }
+            step(3, "Tap Edit Pass, then the paint palette, and choose your picture as the background.")
+        } header: { Text("Add it on your iPhone") } footer: {
+            Text("Free, with iOS 27 or later. Wallet arranges the text its own way, so the card won't look exactly like this preview.")
+        }
+    }
+
+    private func step(_ n: Int, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text("\(n)").fontWeight(.semibold).monospacedDigit().foregroundStyle(.secondary)
+            Text(text).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -215,14 +241,14 @@ struct PassView: View {
                 Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red).font(.callout).lineLimit(3)
                 if error.contains("WWDR") { Link("Get Certificate", destination: Self.authorityURL) }
             } else if file != nil {
-                Label(kind != .event ? "Card signed. Add it from this Mac, or send it to your iPhone and tap Add there." : "\(done) tickets signed. Email each guest their file. They tap it on iPhone to add it.", systemImage: "checkmark.seal").font(.callout)
+                Label(kind != .event ? "Card signed. Add it from this Mac, or send it to your iPhone and tap Add there." : madePictures ? "\(done) tickets made. Send each guest their picture." : "\(done) tickets signed. Email each guest their file. They tap it on iPhone to add it.", systemImage: "checkmark.seal").font(.callout)
             } else if batch != nil {
                 ProgressView(value: Double(done), total: Double(max(ticketCount, 1))).frame(width: 160)
                 Text("\(done) of \(ticketCount)").monospacedDigit().foregroundStyle(.secondary)
                 Button("Stop") { batch?.cancel() }
             }
             Spacer()
-            Button(file == nil ? "Cancel" : "Done") { dismiss() }.keyboardShortcut(.cancelAction)
+            Button(file == nil && (signs || kind == .event) ? "Cancel" : "Done") { dismiss() }.keyboardShortcut(.cancelAction)
             if let file {
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
                 if kind != .event {
@@ -230,9 +256,12 @@ struct PassView: View {
                     Button("Add to Wallet…") { addToWallet(file) }.keyboardShortcut(.defaultAction)
                 }
             } else if kind == .event {
-                Button("Make \(ticketCount) Tickets…", action: makeTickets).keyboardShortcut(.defaultAction).disabled(signers.isEmpty || batch != nil || ticketCount < 1)
+                Button("Make \(ticketCount) Tickets…", action: makeTickets).keyboardShortcut(.defaultAction).disabled(batch != nil || ticketCount < 1)
+            } else if !signs {
+                Button("Save Picture…", action: savePicture).disabled(isWorking)
+                Button("Send to iPhone…", action: sendPicture).keyboardShortcut(.defaultAction).disabled(isWorking)
             } else {
-                Button("Make Card…", action: sign).keyboardShortcut(.defaultAction).disabled(signers.isEmpty || isWorking || (kind == .link && linkCard == nil))
+                Button("Make Card…", action: sign).keyboardShortcut(.defaultAction).disabled(isWorking || (kind == .link && linkCard == nil))
             }
         }
     }
@@ -253,13 +282,24 @@ struct PassView: View {
         guard panel.runModal() == .OK, let parent = panel.url else { return }
         let flag = CancelFlag()
         batch = flag; done = 0; error = nil
-        let (tickets, chosen, key, picture) = (tickets, signers[signer], item.key(width: CardGeometry.standardWidth), poster?.image)
+        madePictures = !signs
+        let (tickets, chosen, key, picture) = (tickets, signs ? signers[signer] : nil, item.key(width: CardGeometry.standardWidth), poster?.image)
         Task { [pass] in
             defer { batch = nil }
             let source: CGImage? = if let picture { picture } else { await RenderService.shared.artwork(key) }
             guard let source else { return }
             let result = await Task.detached {
                 Result {
+                    guard let chosen else {
+                        let art = try PassArtwork.background(for: source, isPoster: picture != nil)
+                        return try TicketBatch.write(tickets, for: pass, as: "jpg", named: "\(pass.event!.name) Tickets", in: parent) { n in
+                            Task { @MainActor in done = max(done, n) }
+                        } isCancelled: { flag.isCancelled } make: { ticket in
+                            // SwiftUI draws on the main thread only. The window stays usable between tickets.
+                            let image = try DispatchQueue.main.sync { try MainActor.assumeIsolated { try PassFace.picture(of: ticket, on: art, item: item) } }
+                            return try Exporter.encode(image, as: .jpeg)
+                        }
+                    }
                     let images = try PassArtwork.images(for: source, isPoster: picture != nil, isEvent: true)
                     return try TicketBatch.write(tickets, for: pass, images: images, signer: chosen, named: "\(pass.event!.name) Tickets", in: parent) { n in
                         Task { @MainActor in done = max(done, n) }
@@ -270,6 +310,42 @@ struct PassView: View {
             case .success(let folder): done = tickets.count; file = folder
             case .failure(let e): if !(e is CancellationError) { error = e.localizedDescription }
             }
+        }
+    }
+
+    /// The design, upright and in the shape of a Wallet pass.
+    private func background() async -> Data? {
+        isWorking = true; error = nil
+        defer { isWorking = false }
+        guard let art = await RenderService.shared.artwork(item.key(width: CardGeometry.standardWidth)) else { return nil }
+        let result = await RenderService.shared.run { Result { try Exporter.encode(PassArtwork.background(for: art), as: .png) } }
+        if case .failure(let e) = result { error = e.localizedDescription }
+        return try? result?.get()
+    }
+
+    private var pictureName: String { "\(item.name.replacingOccurrences(of: "/", with: "-")) Wallet Background.png" }
+
+    private func sendPicture() {
+        Task {
+            guard let data = await background() else { return }
+            do {
+                let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let url = folder.appendingPathComponent(pictureName)
+                try data.write(to: url)
+                airDrop(url)
+            } catch { self.error = error.localizedDescription }
+        }
+    }
+
+    private func savePicture() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.png]
+        panel.nameFieldStringValue = pictureName
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task {
+            guard let data = await background() else { return }
+            do { try data.write(to: url, options: .atomic) } catch { self.error = error.localizedDescription }
         }
     }
 
@@ -308,7 +384,7 @@ struct PassView: View {
 
     private func airDrop(_ url: URL) {
         guard let service = NSSharingService(named: .sendViaAirDrop), service.canPerform(withItems: [url]) else {
-            error = "AirDrop isn't available on this Mac right now. Email the pass to yourself instead."
+            error = "AirDrop isn't available on this Mac right now. \(signs ? "Email the pass to yourself instead." : "Use Save Picture and email it to yourself instead.")"
             return
         }
         service.perform(withItems: [url])
@@ -319,6 +395,8 @@ struct PassFace: View {
     var item: CardItem
     var pass: WalletPass
     var poster: CGImage?
+    /// Square corners and a real code, for saving as a picture.
+    var isPicture = false
 
     /// Header first, then the details along the bottom.
     private var shown: [WalletPass.Field] {
@@ -349,14 +427,14 @@ struct PassFace: View {
                     if let f = shown.first { field(f, .trailing) }
                 }
                 Spacer()
-                if pass.event != nil {
+                if pass.event != nil, !isPicture {
                     // A placeholder pattern: real codes are made with the tickets.
                     Image(systemName: "qrcode").resizable().frame(width: 64, height: 64).foregroundStyle(.black).padding(8)
                         .background(.white, in: .rect(cornerRadius: 8)).frame(maxWidth: .infinity).padding(.bottom, 10)
                         .accessibilityHidden(true)
                 }
-                if let link = pass.link, let code = Self.code(for: link) {
-                    Image(decorative: code, scale: 1).interpolation(.none).resizable().frame(width: 80, height: 80).padding(8)
+                if pass.event == nil || isPicture, let code = Self.code(pass) {
+                    Image(decorative: code, scale: 1).interpolation(.none).resizable().scaledToFit().frame(maxWidth: 160).frame(height: 80).padding(8)
                         .background(.white, in: .rect(cornerRadius: 8)).frame(maxWidth: .infinity).padding(.bottom, 10)
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: pass.link != nil ? 1 : pass.event == nil ? 4 : 2), alignment: .leading, spacing: 8) {
@@ -366,18 +444,46 @@ struct PassFace: View {
             .foregroundStyle(.white).padding(16)
         }
         .frame(width: w, height: h)
-        .clipShape(.rect(cornerRadius: 14, style: .continuous))
-        .shadow(color: .black.opacity(0.4), radius: 16, y: 10)
+        .clipShape(.rect(cornerRadius: isPicture ? 0 : 14, style: .continuous))
+        .shadow(color: .black.opacity(isPicture ? 0 : 0.4), radius: 16, y: 10)
         .accessibilityElement(children: .combine)
     }
 
-    /// The real code, so it can be tried from the screen.
-    static func code(for link: URL) -> CGImage? {
-        let f = CIFilter.qrCodeGenerator()
-        f.message = Data(link.absoluteString.utf8)
-        f.correctionLevel = "M"
-        guard let out = f.outputImage else { return nil }
-        return CIContext().createCGImage(out, from: out.extent)
+    /// The pass's real code, or nil when it has none or holds something that mustn't be in one.
+    static func code(_ pass: WalletPass) -> CGImage? {
+        guard !pass.barcodeMessage.isEmpty, !PaymentGuard.containsCardNumber(pass.barcodeMessage) else { return nil }
+        let data = Data(pass.barcodeMessage.utf8)
+        let image: CIImage?
+        switch pass.barcodeFormat {
+        case .none: return nil
+        case .qr:
+            let f = CIFilter.qrCodeGenerator()
+            f.message = data; f.correctionLevel = "M"
+            image = f.outputImage
+        case .aztec:
+            let f = CIFilter.aztecCodeGenerator()
+            f.message = data
+            image = f.outputImage
+        case .pdf417:
+            let f = CIFilter.pdf417BarcodeGenerator()
+            f.message = data
+            image = f.outputImage
+        case .code128:
+            guard pass.barcodeMessage.allSatisfy(\.isASCII) else { return nil }
+            let f = CIFilter.code128BarcodeGenerator()
+            f.message = data
+            image = f.outputImage
+        }
+        return image.flatMap { CIContext().createCGImage($0, from: $0.extent) }
+    }
+
+    /// Draws the ticket at 1072 × 1344.
+    @MainActor static func picture(of ticket: WalletPass, on art: CGImage, item: CardItem) throws -> CGImage {
+        let r = ImageRenderer(content: PassFace(item: item, pass: ticket, poster: art, isPicture: true))
+        r.scale = 4
+        r.isOpaque = true
+        guard let image = r.cgImage else { throw Exporter.Failure() }
+        return image
     }
 
     private func field(_ f: WalletPass.Field, _ a: HorizontalAlignment) -> some View {
